@@ -10,7 +10,9 @@ import { Signature } from "@/components/sections/signature";
 import { Story } from "@/components/sections/story";
 import { Visit } from "@/components/sections/visit";
 import { StageHost } from "@/components/stage-host";
+import { askTiltPermission } from "@/lib/device-tilt";
 import { ScrollTrigger } from "@/lib/gsap";
+import { media } from "@/lib/motion-tokens";
 import { SmoothScroll } from "@/lib/smooth-scroll";
 import { requestStage, revealHero } from "@/lib/stage";
 
@@ -33,13 +35,18 @@ function Page() {
   // users expect — the hero's heading
   useEffect(() => {
     if (introOpen) return;
-    // the intro does both on its way out; these are no-ops then, and a safety net if it could not
+    // the 3D starts here, not under the intro: parsing it and compiling its shaders
+    // would drop frames there, and the matching poster covers until it is live
     requestStage();
-    revealHero();
+    revealHero(); // a no-op after the intro's own hand-off; a safety net if it could not
     ScrollTrigger.refresh();
     const target =
       document.querySelector<HTMLElement>("main h1[tabindex]") ?? document.querySelector<HTMLElement>("main");
     target?.focus({ preventScroll: true });
+    // the hero follows the phone's tilt, except under reduced motion (cafe-motion §10)
+    const hero = document.getElementById("hero");
+    if (!hero || window.matchMedia(media.reduced).matches) return;
+    return askTiltPermission(hero);
   }, [introOpen]);
 
   return (

@@ -11,7 +11,7 @@ type WordmarkProps = Omit<ComponentProps<"svg">, "viewBox" | "children">;
  * never stretch it: size it with width OR height only, 64 px wide at least).
  *
  * Animation hook (stable, for GSAP DrawSVG / staggers):
- *   .wordmark-letter   each letter, in reading order, with data-letter and data-index
+ *   .wordmark-letter   each letter, in reading order, with data-letter (one, c, h, i) and data-index
  */
 export function Wordmark({ className, ...props }: WordmarkProps) {
   return (
@@ -27,7 +27,7 @@ export function Wordmark({ className, ...props }: WordmarkProps) {
     >
       <g className="wordmark-letters">
         {WORDMARK_LETTERS.map((glyph, i) => (
-          <path key={i} className="wordmark-letter" data-letter={glyph.char} data-index={i} d={glyph.d} />
+          <path key={i} className="wordmark-letter" data-letter={glyph.id} data-index={i} d={glyph.d} />
         ))}
       </g>
     </svg>

@@ -1,58 +1,53 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { brandLines, site } from "@/data/site";
 import { HEADING_FONT_FAMILY } from "@/lib/boot-fonts";
-import { bootProgress, useBootProgress } from "@/lib/boot-progress";
-import { requestTiltPermission } from "@/lib/device-tilt";
+import { bootProgress } from "@/lib/boot-progress";
 import { gsap, loadGsapPlugin, useGSAP } from "@/lib/gsap";
 import { useLenis } from "@/lib/lenis-context";
-import { ease, media } from "@/lib/motion-tokens";
+import { duration, ease } from "@/lib/motion-tokens";
 import { startSoundIfChosen } from "@/lib/sound";
-import { requestStage, revealHero } from "@/lib/stage";
-import { INTRO_VIEWBOX, introArtInner } from "./intro-stage";
+import { revealHero } from "@/lib/stage";
+import { ART_CENTER, INTRO_SEEN_KEY, INTRO_VIEWBOX, introArtInner, ONE_HOME, type IntroMode } from "./intro-stage";
 
-type SplitTextStatic = typeof import("gsap/SplitText").SplitText;
-
-/** "full": fade and slide. "calm": reduced motion (or the plugin failed) → crossfades */
-type Mode = { kind: "full"; SplitText: SplitTextStatic } | { kind: "calm" };
-
-/** "enter": the button's tap · "jump": the hidden Esc shortcut straight to the end state */
-type ExitHow = "enter" | "jump";
-
-/** the "lit" colour: --intro-white in critical.css */
-const LIT = "#ffffff";
 const ART_MARKUP = { __html: introArtInner() };
-/** after the tap, never hold the visitor longer than this for the hero's assets */
+/** after the choreography, never hold the visitor longer than this for the hero's assets */
 const MAX_WAIT_MS = 3000;
-/** if the plugin chunk hangs, fall back to the calm intro instead of a stuck boot screen */
-const PLUGIN_TIMEOUT_MS = 8000;
+/** if the plugin chunk hangs, the 1 crossfades in instead of morphing */
+const PLUGIN_TIMEOUT_MS = 4000;
 /** cap on waiting for the display font before the first frame is taken over */
 const FONT_TIMEOUT_MS = 3000;
+/** cap on waiting for the stroke to finish drawing (it takes 0.45 s, in critical.css) */
+const DRAW_TIMEOUT_MS = 1000;
+/** a modifier alone is half of a browser or screen-reader shortcut, not a key press to skip with */
+const MODIFIERS = new Set(["Shift", "Control", "Alt", "AltGraph", "Meta", "CapsLock", "Fn"]);
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** decided before the first paint by the inline script in index.html */
+const introMode = () => (document.documentElement.dataset.intro ?? "quick") as IntroMode;
 
 /**
  * 0 · intro (CLAUDE.md §8).
  *
- * A fixed overlay above the page, never a scroll section. Its first frame is
- * the static boot screen from index.html (same markup: intro-stage.ts, same
- * CSS: critical.css); once the GSAP plugin is in, it removes the boot screen
- * and plays:
- *   a. the wordmark's letters light up, one by one
- *   b. the intro line lights up word by word (SplitText)
- *   c. the button appears (thumb zone on phones)
- * The tap: iOS motion permission → sound hook → the overlay fades away →
- * onClose(). The page then unlocks scrolling, refreshes ScrollTrigger and
- * focuses the hero heading (App). There is no visible skip: the button is the
- * only way in (and where iOS is asked for motion permission). Esc is a hidden
- * keyboard shortcut straight to the end state. Reduced motion: calm crossfades.
+ * A fixed maroon overlay above the page, never a scroll section. Its first frame
+ * is the static boot screen from index.html (same markup: intro-stage.ts, same
+ * CSS: critical.css). "ichi" means "one", and its first letter is a 1:
+ *   1. a white stroke (一, "one") draws in — on the boot screen, with no JavaScript
+ *   2. it turns upright and becomes the 1 (MorphSVG)
+ *   3. the 1 goes to its place, and c, h, i follow it in
+ *   4. the line fades in, and everything holds for a moment
+ *   5. handOff(): the overlay gives way to the hero, then onClose()
+ * That is ~2.4 s from the first paint. It plays by itself and only waits for the
+ * hero's first frame (bootProgress: fonts + poster). Any tap, key or scroll jumps
+ * to the finished wordmark and hands off at once. Returning visitors get the
+ * wordmark fading into the hero; reduced motion gets it still, with the line.
+ * After onClose() the page unlocks scrolling and focuses the hero heading (App).
  */
 export function Intro({ onClose }: { onClose: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [reduced] = useState(() => window.matchMedia(media.reduced).matches);
-  const [mode, setMode] = useState<Mode | null>(null);
-  const { progress, ready } = useBootProgress();
-  const exitRef = useRef<((how: ExitHow) => void) | null>(null);
+  const [mode] = useState(introMode);
+  const [started, setStarted] = useState(false);
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
@@ -66,113 +61,94 @@ export function Intro({ onClose }: { onClose: () => void }) {
     document.documentElement.setAttribute("data-app", "");
   }, []);
 
-  // SplitText loads as its own chunk (preloaded from index.html); the boot screen covers the wait
+  // what the first moving frame needs; the boot screen covers the wait
   useEffect(() => {
     let cancelled = false;
     const font = Promise.race([
-      document.fonts.load(`400 1em "${HEADING_FONT_FAMILY}"`, brandLines.slogan).catch(() => undefined),
+      document.fonts.load(`800 1em "${HEADING_FONT_FAMILY}"`, brandLines.slogan).catch(() => undefined),
       delay(FONT_TIMEOUT_MS),
     ]);
-    const plugins = reduced
-      ? Promise.resolve(null)
-      : Promise.race([
-          loadGsapPlugin("SplitText"),
-          delay(PLUGIN_TIMEOUT_MS).then(() => Promise.reject(new Error("GSAP plugin timed out"))),
-        ]);
-    Promise.all([plugins, font]).then(
-      ([SplitText]) => {
-        if (!cancelled) setMode(SplitText ? { kind: "full", SplitText } : { kind: "calm" });
-      },
-      () => {
-        if (!cancelled) setMode({ kind: "calm" });
-      },
-    );
+    const needs: Promise<unknown>[] = [font];
+    if (mode === "full") {
+      // a failed plugin is not fatal: playFull crossfades then
+      needs.push(Promise.race([loadGsapPlugin("MorphSVGPlugin").catch(() => undefined), delay(PLUGIN_TIMEOUT_MS)]));
+      needs.push(Promise.race([strokeDrawn(), delay(DRAW_TIMEOUT_MS)]));
+    }
+    Promise.all(needs).then(() => {
+      if (!cancelled) setStarted(true);
+    });
     return () => {
       cancelled = true;
     };
-  }, [reduced]);
+  }, [mode]);
 
   useGSAP(
     (_context, contextSafe) => {
       const root = rootRef.current;
-      if (!mode || !root || !contextSafe) return;
+      if (!started || !root || !contextSafe) return;
 
-      const intro = mode.kind === "full" ? playFull(root, mode.SplitText) : playCalm(root);
+      const intro = mode === "full" ? playFull(root) : playStill(mode);
       // React's first frame now matches the boot screen exactly: hand over
-      takeOverBootScreen(root);
-      // the intro has started: the 3D stage may load now, as its own chunk (CLAUDE.md §10)
-      requestStage();
+      takeOverBootScreen();
+      if (mode !== "quick") rememberIntro();
 
-      // "waiting": the button was tapped and the hero's first frame (fonts +
-      // poster) is still coming; Esc still wins during that wait
-      let phase: "open" | "waiting" | "leaving" = "open";
-      const exit = contextSafe((how: ExitHow) => {
-        if (phase === "leaving" || (how === "enter" && phase === "waiting")) return;
-        const finish = () => onCloseRef.current();
-
-        if (how === "jump") {
-          phase = "leaving";
-          intro.kill();
-          revealHero();
-          releaseGutter(0, 0.25);
-          gsap.to(root, { autoAlpha: 0, duration: 0.25, ease: "power1.out", onComplete: finish });
-          return;
-        }
-
+      let left = false;
+      const leave = () => {
+        if (left) return;
+        left = true;
         // the hero's first frame must be in (fonts + poster — never the 3D, which
         // crossfades in over the poster later): no fake wait, never more than 3 s
-        phase = "waiting";
-        root.querySelector(".intro-enter")?.setAttribute("aria-busy", "true");
-        const open = contextSafe(() => {
-          if (phase !== "waiting" || !root.isConnected) return;
-          phase = "leaving";
-          intro.kill();
-          // the hero is about to be seen: its poster shows, the 3D starts drawing
-          revealHero();
-          // TODO(ichi): the intro's signature exit into the hero (today: a plain fade)
-          releaseGutter(0, 0.6);
-          gsap.to(root, { autoAlpha: 0, duration: 0.6, ease: "power1.inOut", onComplete: finish });
-        });
-        Promise.race([bootProgress.whenReady(), delay(MAX_WAIT_MS)]).then(() => open());
-      });
-      exitRef.current = exit;
+        Promise.race([bootProgress.whenReady(), delay(MAX_WAIT_MS)]).then(
+          contextSafe(() => {
+            if (!root.isConnected) return;
+            handOff(root).eventCallback("onComplete", () => onCloseRef.current());
+          }),
+        );
+      };
+      intro.eventCallback("onComplete", leave);
 
-      // Esc is not a user activation, so it cannot ask iOS for motion permission
+      const skip = () => {
+        // jump to the finished wordmark; its onComplete is suppressed, so leave() runs once, here
+        intro.progress(1, true).pause();
+        leave();
+      };
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key !== "Escape") return;
-        event.preventDefault();
-        exit("jump");
+        if (MODIFIERS.has(event.key)) return;
+        // Space, arrows, Tab: only skip. Browser shortcuts (Ctrl+R …) keep working
+        if (!event.ctrlKey && !event.metaKey && !event.altKey) event.preventDefault();
+        skip();
+      };
+      const onTap = () => {
+        startSoundIfChosen();
+        skip();
       };
       window.addEventListener("keydown", onKeyDown);
+      window.addEventListener("pointerdown", onTap);
+      // assistive technology can send a click with no pointer events
+      window.addEventListener("click", onTap);
+      window.addEventListener("wheel", skip, { passive: true });
+
+      if (document.documentElement.dataset.introSkip !== undefined) {
+        skip(); // asked for on the boot screen, before the app was here
+      } else {
+        // start on a fresh tick: the time React took to mount must not be skipped over
+        gsap.ticker.add(() => void (left || intro.play()), true);
+      }
 
       return () => {
         window.removeEventListener("keydown", onKeyDown);
-        exitRef.current = null;
+        window.removeEventListener("pointerdown", onTap);
+        window.removeEventListener("click", onTap);
+        window.removeEventListener("wheel", skip);
       };
     },
-    { scope: rootRef, dependencies: [mode] },
+    { scope: rootRef, dependencies: [started, mode] },
   );
 
-  /** a · iOS permission and the sound hook, synchronously inside the gesture; then b · the exit */
-  const leaveFromGesture = (how: ExitHow) => {
-    requestTiltPermission();
-    startSoundIfChosen();
-    exitRef.current?.(how);
-  };
-
   return (
-    <div
-      ref={rootRef}
-      className="intro"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="intro-art"
-      aria-describedby="intro-line"
-      tabIndex={-1}
-    >
+    <div ref={rootRef} className="intro">
       <div className="intro-main">
         <svg
-          id="intro-art"
           className="intro-art"
           viewBox={INTRO_VIEWBOX}
           role="img"
@@ -180,24 +156,7 @@ export function Intro({ onClose }: { onClose: () => void }) {
           focusable="false"
           dangerouslySetInnerHTML={ART_MARKUP}
         />
-        <p id="intro-line" className="intro-line">
-          {brandLines.slogan}
-        </p>
-      </div>
-      <div className="intro-cta">
-        <button
-          type="button"
-          className="intro-enter"
-          data-ready={ready}
-          style={{ "--intro-progress": progress } as CSSProperties}
-          onClick={() => leaveFromGesture("enter")}
-        >
-          {/* real loading progress: the pill's outline draws as the hero's assets arrive */}
-          <svg className="intro-enter-ring" aria-hidden="true" focusable="false">
-            <rect width="100%" height="100%" ry="50%" pathLength={1} />
-          </svg>
-          <span className="intro-enter-label">Come in</span>
-        </button>
+        <p className="intro-line">{brandLines.slogan}</p>
       </div>
     </div>
   );
@@ -220,75 +179,99 @@ function useScrollLock() {
   }, [lenis]);
 }
 
+/** the CSS animation on the boot screen's stroke (critical.css: intro-draw) has ended */
+function strokeDrawn(): Promise<unknown> {
+  const animations = document.querySelector("#boot .intro-draw")?.getAnimations?.() ?? [];
+  return Promise.all(animations.map((animation) => animation.finished)).catch(() => undefined);
+}
+
 /** remove the static boot screen; React's identical first frame is already underneath */
-function takeOverBootScreen(root: HTMLElement) {
+function takeOverBootScreen() {
   document.getElementById("boot")?.remove();
   const html = document.documentElement;
   // in case the watchdog had already fallen back to the static page
   html.classList.remove("no-js");
   html.classList.add("js", "intro-lock");
   window.scrollTo(0, 0);
-  root.focus({ preventScroll: true });
+}
+
+/** the next visit gets the quick intro (index.html reads this before the first paint) */
+function rememberIntro() {
+  try {
+    localStorage.setItem(INTRO_SEEN_KEY, "1");
+  } catch {
+    // storage is blocked: every visit is a first visit
+  }
+}
+
+/** steps 2 to 4, from the drawn stroke: one motion hands over to the next */
+function playFull(root: HTMLElement): gsap.core.Timeline {
+  const q = gsap.utils.selector(root);
+  const turn = q(".intro-turn");
+  const one = q('[data-letter="one"]');
+  const rest = q('.wordmark-letter:not([data-letter="one"])');
+  const slide = { duration: duration.uiSlow, ease: ease.scene };
+
+  const timeline = gsap
+    .timeline({ paused: true })
+    // 2 · the stroke stands up …
+    .to(turn, { rotation: 90, svgOrigin: `${ART_CENTER.x} ${ART_CENTER.y}`, duration: 0.55, ease: ease.scene }, 0);
+
+  // … and grows its flag and its dot
+  if (gsap.plugins.morphSVG) {
+    timeline.to(
+      q(".intro-stroke"),
+      // same points in the same order, so each corner travels straight to its place
+      { morphSVG: { shape: one[0] as unknown as SVGPathElement, shapeIndex: 0, type: "linear" }, duration: 0.35, ease: ease.scene },
+      0.3,
+    );
+  } else {
+    // the plugin did not load: the 1 fades in over the upright stroke, in the same place
+    timeline
+      .fromTo(one, { autoAlpha: 0, x: -ONE_HOME.x, y: -ONE_HOME.y }, { autoAlpha: 1, duration: 0.15, ease: "none" }, 0.45)
+      .to(q(".intro-stroke"), { autoAlpha: 0, duration: 0.1, ease: "none" }, 0.55)
+      .to(one, { x: 0, y: 0, ...slide }, 0.65);
+  }
+
+  return (
+    timeline
+      // 3 · the 1 goes home and the others follow, each a little later on the same curve.
+      // "c" keeps the 1's distance, so it never touches it; "h" and "i" start closer
+      // to home, so they come in from inside the screen on the narrowest phone
+      .to(turn, { x: ONE_HOME.x, y: ONE_HOME.y, ...slide }, 0.65)
+      .fromTo(rest, { x: (i: number) => -ONE_HOME.x * (1 - i * 0.22) }, { x: 0, ...slide, stagger: 0.09 }, 0.74)
+      .fromTo(rest, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: "none", stagger: 0.09 }, 0.85)
+      // 4 · the line, then a short hold
+      .fromTo(q(".intro-line"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: ease.idle }, 1.3)
+      .to({}, { duration: 0.3 })
+  );
+}
+
+/** nothing moves: the first reduced-motion visit has time to read the line; a returning visitor does not wait */
+function playStill(mode: "quick" | "calm" | "full"): gsap.core.Timeline {
+  return gsap.timeline({ paused: true }).to({}, { duration: mode === "calm" ? 1.2 : 0.05 });
 }
 
 /**
- * The dialog holds focus from its first frame; the button can take it only
- * once it is visible. Then focus moves onto it (keyboard: Enter opens; screen
- * readers announce the button) — unless the visitor has already moved focus.
- * No forced focus ring: pointer visitors see the pill as designed.
+ * 5 · the hand-off. The overlay is still solid maroon here, with the finished
+ * wordmark on it, and the hero is ready underneath (its first frame is loaded).
+ * Return the animation that uncovers the hero: when it completes the intro
+ * unmounts, scrolling unlocks and the hero takes focus. It must leave nothing behind.
+ *
+ * TODO(ichi): giraffe frame reveal — this maroon becomes the painting's ground, and
+ * the camera pulls back from it. Replace only the fade below (and keep the fade for
+ * reduced motion and returning visitors).
  */
-function focusEnter(root: HTMLElement) {
-  const pill = root.querySelector<HTMLButtonElement>(".intro-enter");
-  const current = document.activeElement;
-  if (!pill || (current && current !== root && current !== document.body)) return;
-  pill.focus({ preventScroll: true, focusVisible: false });
-}
-
-function playFull(root: HTMLElement, SplitText: SplitTextStatic): gsap.core.Timeline {
-  const q = gsap.utils.selector(root);
-  // words only (never chars), as inline spans; reverted by the useGSAP context.
-  // aria "none": the default puts an aria-label on the <p> (naming is prohibited
-  // on paragraphs, so readers may drop it) and hides every word — the line would
-  // go silent. Plain word spans read exactly like the original text.
-  const split = SplitText.create(q(".intro-line"), {
-    type: "words",
-    tag: "span",
-    wordsClass: "intro-word",
-    aria: "none",
-  });
-
-  // TODO(ichi): the intro's signature animation (today: letters and words fade from "unlit" to lit)
+function handOff(root: HTMLElement): gsap.core.Timeline {
+  // the hero is about to be seen: its poster is painted underneath, the 3D may draw
+  revealHero();
+  // The reserved scrollbar gutter (desktop scrollbars) sits outside every fixed
+  // element and shows the root's maroon while the intro is up: it turns into the
+  // page's background (--sky, painted by <html>) with the fade, so no strip is left
+  // standing at the edge.
+  const page = getComputedStyle(document.documentElement).getPropertyValue("--sky");
   return gsap
-    .timeline()
-    .to(q(".wordmark-letter"), { fill: LIT, duration: 0.6, stagger: 0.1, ease: "power1.out" }, 0.2)
-    .to(split.words, { color: LIT, duration: 0.5, stagger: 0.07, ease: "power2.out" }, 0.6)
-    // clickable from the first frame of this tween
-    .fromTo(
-      q(".intro-enter"),
-      { autoAlpha: 0, y: 18 },
-      { autoAlpha: 1, y: 0, duration: 0.55, ease: ease.ui },
-      1.2,
-    )
-    .call(focusEnter, [root], 1.21);
-}
-
-function playCalm(root: HTMLElement): gsap.core.Timeline {
-  const q = gsap.utils.selector(root);
-  return gsap
-    .timeline({ defaults: { duration: 0.9, ease: "power1.inOut" } })
-    .to(q(".wordmark-letter"), { fill: LIT }, 0)
-    .to(q(".intro-line"), { color: LIT }, 0.1)
-    .to(q(".intro-enter"), { autoAlpha: 1, duration: 0.6 }, 0.4)
-    .call(focusEnter, [root], 0.41);
-}
-
-/**
- * The reserved scrollbar gutter (desktop scrollbars) sits outside every fixed
- * element and shows the root's dark fill while the intro is up. As the overlay
- * clears, it turns into the page's own background, so no dark strip is left
- * standing at the edge. Reverted with the intro's GSAP context.
- */
-function releaseGutter(at: number, duration: number) {
-  const page = getComputedStyle(document.body).backgroundColor;
-  return gsap.to(document.documentElement, { backgroundColor: page, duration, delay: at, ease: "none" });
+    .timeline({ defaults: { duration: duration.uiSlow, ease: "power1.inOut" } })
+    .to(root, { autoAlpha: 0 }, 0)
+    .to(document.documentElement, { backgroundColor: page }, 0);
 }

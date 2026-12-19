@@ -16,15 +16,36 @@
       // - .js turns the boot screen into the intro overlay; without JS it stays
       //   a small static page (see src/critical.css), so nobody is trapped
       // - .intro-lock locks scrolling until the intro closes
+      // - data-intro is how the intro plays (IntroMode in intro-stage.ts): full on
+      //   the first visit, quick afterwards, calm with reduced motion. The key is
+      //   INTRO_SEEN_KEY there
+      // - a tap, key or scroll before the app is here is remembered (data-intro-skip)
       // - every fresh load starts at the top
       // - if the app never takes over (bundle failed, crashed, or 15 s passed),
       //   fall back to the static page
       (function () {
         var root = document.documentElement;
+        var seen = false;
+        try {
+          seen = !!localStorage.getItem("ichi:intro-seen");
+        } catch (e) {}
+        root.dataset.intro = seen ? "quick" : matchMedia("(prefers-reduced-motion: reduce)").matches ? "calm" : "full";
         root.className = "js intro-lock";
+        ["pointerdown", "keydown", "wheel"].forEach(function (type) {
+          addEventListener(
+            type,
+            function () {
+              if (!root.hasAttribute("data-app")) root.dataset.introSkip = "";
+            },
+            { once: true, passive: true },
+          );
+        });
         if ("scrollRestoration" in history) history.scrollRestoration = "manual";
         function fallBack() {
-          if (!root.hasAttribute("data-app")) root.className = "no-js";
+          if (root.hasAttribute("data-app")) return;
+          root.className = "no-js";
+          // the visitor has the static page: if the app still arrives, no intro over it
+          root.dataset.intro = "quick";
         }
         window.addEventListener(
           "error",

@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 
-// Device-tilt permission (cafe-motion §7). The intro asks; the hero reads.
+// Device-tilt permission (cafe-motion §7). The page asks once the intro has
+// closed (App: askTiltPermission); the hero reads.
 //
-//   'not-asked'    nobody asked yet (or the intro was left with Esc, which is
-//                  not a user gesture, so iOS could not be asked)
+//   'not-asked'    nobody asked yet (iOS: the hero has not been tapped)
 //   'granted'      tilt events may be used (iOS: the visitor allowed it;
 //                  Android: no prompt exists)
 //   'denied'       iOS: the visitor said no → drag-to-look fallback
@@ -60,6 +60,24 @@ export function requestTiltPermission(): void {
   // No permission model (Android, desktop browsers). The API exists on desktop
   // too, but without a sensor: a touch-first device is the honest signal here.
   setPermission(window.matchMedia("(pointer: coarse)").matches ? "granted" : "unsupported");
+}
+
+/**
+ * Ask as early as the platform allows. Android and desktop need no prompt: at once.
+ * iOS only shows its prompt from a tap, and the intro plays by itself, so the
+ * first tap on the hero asks (a drag or a scroll is not a click: it never does).
+ * Returns the cleanup.
+ */
+export function askTiltPermission(surface: HTMLElement): () => void {
+  const needsTap =
+    typeof DeviceOrientationEvent !== "undefined" &&
+    typeof (DeviceOrientationEvent as OrientationEventWithPermission).requestPermission === "function";
+  if (!needsTap) {
+    requestTiltPermission();
+    return () => {};
+  }
+  surface.addEventListener("click", requestTiltPermission, { once: true });
+  return () => surface.removeEventListener("click", requestTiltPermission);
 }
 
 export function getTiltPermission(): TiltPermission {

@@ -63,7 +63,7 @@ gsap.ticker.lagSmoothing(0);
 
 - **One transparent canvas for the whole page** (`src/three/stage.tsx`), fixed behind the DOM, with a drei `<View>` per section (`<View.Port />` inside it). Never a second canvas. It is transparent: the background behind the 3D is the page's own, so posters, page and 3D match to the pixel.
 - The canvas is our own `StageRoot` (`src/three/stage-root.tsx`, R3F `createRoot`), not R3F's `<Canvas>`, which registers the whole THREE namespace and keeps all of three in the bundle. A new three element used in JSX (in our code or inside a drei piece) must be added to its `extend({ ... })` list.
-- The 3D code is a lazy chunk (`React.lazy` + `Suspense`), loaded after the intro starts. Beside it, the small prepare chunk (`src/three/prepare.ts`) runs detect-gpu and starts the tier's GLB download at once, so model and code download in parallel. The hero's first paint is a poster `<img>` rendered from the same camera, so the swap does not jump.
+- The 3D code is a lazy chunk (`React.lazy` + `Suspense`), loaded when the intro has closed. Beside it, the small prepare chunk (`src/three/prepare.ts`) runs detect-gpu and starts the tier's GLB download at once, so model and code download in parallel. The hero's first paint is a poster `<img>` rendered from the same camera, so the swap does not jump.
 - Quality tier at start with `detect-gpu` (`getGPUTier`) — its benchmark files are self-hosted (`scripts/vite-plugin-gpu-benchmarks.ts`, `benchmarksURL`), never a third-party CDN. The tier decides the DPR cap (`[1, 1.5]` max on phones, `[1, 2]` on desktop), the GLB (desktop or mobile) and whether the finish shader (vignette + grain, our own `src/three/finish.tsx`, not an EffectComposer) is on. Then drei `PerformanceMonitor` steps down at runtime if FPS drops.
 - Render only while a View is on screen and the tab is visible (`frameloop` "demand" otherwise).
 - Testing: `?quality=low|mid|high` forces a tier (dev and production builds).
@@ -89,7 +89,7 @@ Glass on mid/high is the pour's shared refraction buffer (one half-size pass of 
 
 ## 7. Device tilt (mobile)
 
-- iOS: call `DeviceOrientationEvent.requestPermission()` **inside the intro button's tap handler** (it must be a user gesture). Android needs no prompt.
+- iOS: `DeviceOrientationEvent.requestPermission()` must run inside a user gesture, and the intro plays by itself: the first tap on the hero asks (`askTiltPermission`). Android needs no prompt.
 - Map tilt to the hero model: yaw ±35°, pitch ±10° (`src/three/hero/look-limits.ts`), damped. If permission is denied or unavailable → drag-to-look fallback.
 
 ## 8. The hero model — how it moves
@@ -103,11 +103,12 @@ Glass on mid/high is the pour's shared refraction buffer (one half-size pass of 
 
 ## 9. Scene notes
 
-- **Intro:** GSAP timeline — the wordmark's letters light up, the line reveals word by word, the button rises in. Its tap: tilt permission, sound if chosen, then the overlay fades into the hero. TODO(ichi): the intro's signature animation and exit.
-  - The ring's progress is real (`src/lib/boot-progress.ts`) and tracks only the hero's **first frame**: fonts + the hero poster (critical tasks). Never the 3D: it registers as a non-critical task (reported, for debugging) and keeps loading behind the opened hero, then crossfades in over the matching poster when it is live — also when the visitor is already scrolling (the 3D wakes on the poster's pose and eases to the scroll position).
-  - A tap opens the hero at once onto the poster (it waits only for fonts + poster, capped at 3 s).
-  - The intro starts as soon as SplitText (modulepreloaded from index.html) and the display font are in. A plugin used only after the tap is fetched when the intro starts, never preloaded, so its bytes do not compete with the main JS on a slow network (CLAUDE.md §10).
-  - No skip button: the button is the only visible way in, and the place iOS motion permission is asked. Esc is a hidden keyboard shortcut to the end state. Focus starts on the dialog, moves onto the button as soon as it is visible, and goes to the hero `h1` after the intro.
+- **Intro:** 一 → 1 → ichi, then the line, then the hand-off; one motion at a time, no bounce, ~2.4 s (`intro.tsx`, markup in `intro-stage.ts`).
+  - `<html data-intro>` is decided before the first paint by the inline script in `index.html`: `full` (first visit), `quick` (seen before), `calm` (reduced motion). CSS and React both read it there.
+  - The stroke's draw-in is CSS on the boot screen, so it runs with no JavaScript. React takes over once it is drawn, MorphSVG (modulepreloaded) and the display font are in; until then the stroke simply rests. If MorphSVG fails, the 1 crossfades in over the upright stroke.
+  - It waits for the hero's **first frame** only: fonts + the hero poster (critical tasks in `src/lib/boot-progress.ts`), capped at 3 s. Never the 3D, which is requested when the intro has closed and crossfades in over the matching poster when it is live.
+  - Skip: pointer down, any key (not a modifier alone) or a wheel jumps to the finished wordmark and hands off at once; input on the boot screen, before the app is here, counts too. Focus goes to the hero `h1` afterwards.
+  - TODO(ichi): giraffe frame reveal — `handOff()` is the one place to change: solid maroon with the finished wordmark over a ready hero.
 - **The pour (real-time 3D):** ice → milk → espresso marbling down → the real product photo. Scrolling back un-pours.
   - Choreography in svh: `src/lib/pour-plan.ts` (iris, reveal, beats, finish, curtain, words, payoff) and `src/three/pour/choreo.ts` (lights, sweep, turntable, every motion curve). The camera is `src/three/pour/framing.ts`: a product shot — the whole glass on screen at every moment, on every screen. Its distance is solved each frame from the glass's real projection and a lens shift (off-axis frustum) places it, so the camera's small life (orbit, push, drift) can never lose the glass; options A/B/C are one config each (`FRAMING`, `?framing=` to review), C is the page's (level camera, straight verticals). C's `landscape` size (glass ~60% of the height, rim ≥ 22% from the top) is blended in by the screen's aspect (`landscapeAt`, 1.05 → 1.3): desktop and landscape phones get the bigger glass, portrait phones keep 48%, a resize never jumps. Ice and streams enter from above the frame's top edge (`topEdgeY`). One scrubbed GSAP timeline in `pour.tsx` tweens `pourView.s` (0 → POUR_RUN) and moves the DOM words, lines and payoff; the 3D reads `pourView.s` every frame — never `onUpdate` (a refresh re-renders a scrubbed timeline silently).
   - Pure functions of `s`: no physics engine, no clock. Ice drops, bounces, the milk level, the marbling, condensation: hand-tuned or precomputed deterministic curves, so any scroll position (forward or back) draws the same frame.

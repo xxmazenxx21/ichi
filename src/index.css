@@ -345,16 +345,11 @@
     height: 100%;
   }
 
-  /* hidden behind the intro (not an LCP candidate there); shown when the lens
-     opens; faded out under the live 3D (opacity, so its alt stays readable) */
+  /* painted under the intro as soon as it has loaded: the intro closes by itself, so a
+     poster hidden until then would be the LCP seconds later (measured on Slow 4G: 3.9 s).
+     Faded out under the live 3D (opacity, so its alt stays readable) */
   .hero-poster {
-    visibility: hidden;
     transition: opacity 0.6s var(--ease-scene);
-  }
-
-  .hero-revealed .hero-poster,
-  .no-js .hero-poster {
-    visibility: visible;
   }
 
   .hero[data-stage="live"] .hero-poster {

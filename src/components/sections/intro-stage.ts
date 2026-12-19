@@ -13,20 +13,57 @@ import { address, brandLines, fullMenuUrl, linksUrl, mapsUrl, openingHours, site
 
 export const INTRO_VIEWBOX = WORDMARK_VIEWBOX;
 
+/**
+ * How this visit's intro plays. The inline script in index.html decides it before
+ * the first paint and writes it to <html data-intro>; critical.css and the React
+ * intro both read it there, so the boot screen and React always agree.
+ *   full   first visit: the stroke, the 1, the wordmark, the line
+ *   quick  seen before: the wordmark, which fades into the hero
+ *   calm   first visit with reduced motion: the wordmark and the line, still, then a fade
+ */
+export type IntroMode = "full" | "quick" | "calm";
+
+/** localStorage: set once the full (or calm) intro has started (index.html reads the same key) */
+export const INTRO_SEEN_KEY = "ichi:intro-seen";
+
+/**
+ * The stroke (一), standing up in the 1's own place: the stem's width, the 1's full
+ * height, no flag. Two overlapping pieces — they read as one bar — because the 1
+ * is two shapes: the upper piece becomes its dot, the lower one its stem and flag.
+ */
+const STROKE = "M10.5 0H31.6V24H10.5ZM10.5 20H31.6V100H10.5V43.7H10.5Z";
+
+const [, , viewWidth, viewHeight] = INTRO_VIEWBOX.split(" ").map(Number);
+const STROKE_CENTER = { x: 21.05, y: 50 };
+/** the middle of the art, which critical.css puts in the middle of the screen */
+export const ART_CENTER = { x: viewWidth / 2, y: viewHeight / 2 };
+/** from the art's middle back to the 1's place in the wordmark */
+export const ONE_HOME = { x: STROKE_CENTER.x - ART_CENTER.x, y: STROKE_CENTER.y - ART_CENTER.y };
+
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /**
- * Inner markup of the intro art <svg> (no outer tag): the wordmark, "unlit".
- * Animation hook: .wordmark-letter, one per letter.
- * TODO(ichi): the intro's own art goes here (see brand/brand.md for ideas).
+ * Inner markup of the intro art <svg> (no outer tag): the stroke and the wordmark.
+ * critical.css shows the stroke in "full" and the wordmark in every other case.
+ * Animation hooks:
+ *   .intro-draw        the stroke draws in (CSS, on the boot screen only)
+ *   .intro-turn        turns and moves it (GSAP). At rest the stroke lies flat in the
+ *                      art's middle: the fixed transform inside does that, so GSAP
+ *                      starts from zero and ends at 90° and ONE_HOME
+ *   .intro-stroke      its path, morphed into the 1
+ *   .wordmark-letter   each glyph, data-letter = one, c, h, i
  */
 export function introArtInner(): string {
+  const { x, y } = STROKE_CENTER;
+  const flat = `translate(${ART_CENTER.x - x} ${ART_CENTER.y - y}) rotate(-90 ${x} ${y})`;
   const letters = WORDMARK_LETTERS.map(
-    (glyph, i) =>
-      `<path class="wordmark-letter" data-letter="${glyph.char}" data-index="${i}" d="${glyph.d}"/>`,
+    (glyph, i) => `<path class="wordmark-letter" data-letter="${glyph.id}" data-index="${i}" d="${glyph.d}"/>`,
   ).join("");
-  return `<g class="wordmark-letters">${letters}</g>`;
+  return (
+    `<g class="intro-draw"><g class="intro-turn"><path class="intro-stroke" transform="${flat}" d="${STROKE}"/></g></g>` +
+    `<g class="wordmark-letters">${letters}</g>`
+  );
 }
 
 /**
@@ -42,14 +79,8 @@ export function bootScreenHtml(): string {
     `<svg class="intro-art" xmlns="http://www.w3.org/2000/svg" viewBox="${INTRO_VIEWBOX}" role="img" aria-label="${escapeHtml(site.name)}" focusable="false">` +
     introArtInner() +
     `</svg>` +
-    // the same word spans SplitText makes in the React intro (intro.tsx: playFull),
-    // so both lines shape identically: plain text vs spans differs by ~1/64 px
-    `<p class="intro-line">${brandLines.slogan
-      .split(" ")
-      .map((word) => `<span class="intro-word">${escapeHtml(word)}</span>`)
-      .join(" ")}</p>` +
+    `<p class="intro-line">${escapeHtml(brandLines.slogan)}</p>` +
     `</div>` +
-    `<div class="intro-cta"></div>` +
     `<div class="boot-fallback">` +
     `<p>${escapeHtml(openingHours.label)}</p>` +
     `<p>${escapeHtml(address)}</p>` +

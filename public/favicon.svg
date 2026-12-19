@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- TODO(ichi): replace with official vector. The "i" of src/components/brand/brand-paths.ts, white on maroon -->
+  <!-- TODO(ichi): replace with the official vector. The "1" of src/components/brand/brand-paths.ts, white on maroon -->
   <rect width="64" height="64" rx="14" fill="#8e3f30"/>
-  <path transform="translate(21 10) scale(.44)" fill="#fff" d="M13 0H38V25H13ZM21 32H38V100H13V56L0 61V42Z"/>
+  <path transform="translate(23.4 10) scale(.44)" fill="#fff" d="M10.5 0H31.6V18.5H10.5ZM0 26H31.6V100H10.5V43.7H0Z"/>
 </svg>

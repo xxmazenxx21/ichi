@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236.8 101.5" fill="#fff" role="img" aria-label="ichi">
+  <!-- TODO(ichi): replace with the official vector when the café sends it. Fitted to ichi-logo-source.png (150 px).
+       The first glyph is the numeral 1 (ichi, 一, means "one"), not an i. White, for maroon #8e3f30. -->
+  <path id="one" d="M10.5 0H31.6V18.5H10.5ZM0 26H31.6V100H10.5V43.7H0Z"/>
+  <path id="c" d="M119.2 55C116.8 38.3 103.7 24.8 82.7 24.8C62.2 24.8 44.3 40.2 44.3 63.5C44.3 85.9 62 101.5 84.3 101.5C98.6 101.5 110.2 95.2 121.5 91.5L115.8 73.9C111.5 75.2 93.7 82.9 85.7 82.9C74.4 82.9 66 76 66 62.6C66 54.9 70.8 43.5 83.6 43.5C90.9 43.5 96.5 48.4 98.7 55Z"/>
+  <path id="h" d="M132.2 1.8H153.3V34.5C158.7 29.9 162.9 24.8 173.8 24.8C189.6 24.8 196.9 36.7 196.9 49.6V100H175.8V57.4C175.8 49.5 171.7 44.8 164.6 44.8C157.4 44.8 153.3 49.5 153.3 57.4V100H132.2Z"/>
+  <path id="i" d="M215.7 0H236.8V18.5H215.7ZM205.2 26H236.8V100H215.7V43.7H205.2Z"/>
+</svg>

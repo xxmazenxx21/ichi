@@ -45,9 +45,9 @@ function minifyCss(css: string): string {
  * their download start with the HTML instead of after the main bundle runs.
  * Only what the intro's first frame needs: anything else is fetched once the
  * intro runs, so on a slow network its bytes do not compete with the main
- * bundle, which is what the intro's button waits for.
+ * bundle, which is what the intro waits for.
  */
-const INTRO_PLUGIN_MODULES = ["gsap/SplitText.js"];
+const INTRO_PLUGIN_MODULES = ["gsap/MorphSVGPlugin.js"];
 
 function modulepreloadTags(ctx: IndexHtmlTransformContext, base: string): string {
   if (!ctx.bundle) return ""; // dev: modules are served unbundled
@@ -78,7 +78,7 @@ function fontFaceUrl(css: string, family: string): string | null {
  * A preload for each ring font listed in src/lib/boot-fonts.ts, so it starts
  * with the HTML instead of when the main JS calls document.fonts.load. The list
  * is empty today: on Slow 4G a preloaded font takes bandwidth from the CSS and
- * the main JS, which FCP and the intro's button wait for (measured; see boot-fonts.ts).
+ * the main JS, which FCP and the intro wait for (measured; see boot-fonts.ts).
  * The URL is the one the page's CSS really uses: read from the emitted
  * stylesheet in the build (hashed names included, if a font ever moves into
  * the bundle), from src/index.css in dev — so it can never miss the request.

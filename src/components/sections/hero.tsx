@@ -137,7 +137,7 @@ export function Hero() {
                   height={fallback.height}
                   alt={heroPoster.alt}
                   loading="eager"
-                  // hidden until the intro closes: preloaded early, but never ahead of the main JS (same priority as the preload)
+                  // covered by the intro: preloaded early, but never ahead of the main JS (same priority as the preload)
                   fetchPriority="low"
                   decoding="async"
                   onLoad={(event) => reportPoster(event.currentTarget)}

@@ -12,6 +12,10 @@
                   a small static page (wordmark lit, links shown), never a trap
      .js          the boot screen / intro is a fixed overlay above the page
      .intro-lock  scrolling is locked while the intro is open
+   and data-intro on <html>, set by the same script (intro-stage.ts: IntroMode):
+     full         first visit: opens on the stroke, the wordmark comes later
+     quick        seen before: the wordmark
+     calm         reduced motion: the wordmark and the line
    ========================================================================== */
 
 /* The display face lives here, not in index.css: scripts/vite-plugin-boot-screen.ts
@@ -45,11 +49,9 @@ html.intro-lock body {
 .intro {
   --intro-maroon: #8e3f30;
   --intro-white: #ffffff;
-  --intro-mustard: #e3a53a;
-  --intro-ink: #2a1410;
-  /* the wordmark and the line before they light up */
-  --intro-unlit: #b4705f;
-  --intro-ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+  /* the wordmark's width, and from it its height (viewBox 236.8 × 101.5) */
+  --intro-art: min(62vw, 28rem, 90svh);
+  --intro-art-height: calc(var(--intro-art) * 0.4286);
 
   box-sizing: border-box;
   display: flex;
@@ -78,11 +80,12 @@ html.intro-lock body {
   inset-inline-end: -2px;
   z-index: 100;
   min-block-size: 0;
+  padding: 0;
   overflow: hidden;
   overscroll-behavior: contain;
   /* pinch-zoom stays available */
   touch-action: pinch-zoom;
-  outline: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* the static boot screen sits above the React intro until React takes over */
@@ -91,203 +94,91 @@ html.intro-lock body {
 }
 
 .intro-main {
-  position: relative;
-  z-index: 1;
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(1.5rem, 5svh, 2.75rem);
+  gap: clamp(1.25rem, 4svh, 2rem);
   inline-size: 100%;
 }
 
-/* the wordmark. Height follows the viewBox (240 × 100 = 2.4) */
 .intro-art {
   display: block;
-  inline-size: min(62%, 24rem, (100svh - 19rem) * 1.5);
+  flex: none;
+  inline-size: var(--intro-art);
   block-size: auto;
   overflow: visible;
+  fill: var(--intro-white);
 }
 
+/* small, under the wordmark: two lines on phones, as on the cups; one line from tablets up */
 .intro-line {
   margin: 0;
   max-inline-size: 14em;
   font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  font-size: clamp(1.375rem, 0.95rem + 2vw, 2.5rem);
+  font-size: clamp(0.9375rem, 0.85rem + 0.4vw, 1.1875rem);
   font-weight: 800;
   font-synthesis: none;
   /* brackets that line up with the capitals: (COFFEE) */
   font-feature-settings: "case";
-  letter-spacing: -0.02em;
-  word-spacing: 0.08em;
-  line-height: 1.08;
+  letter-spacing: -0.01em;
+  word-spacing: 0.06em;
+  line-height: 1.2;
   text-align: center;
   text-wrap: balance;
-  color: var(--intro-unlit);
 }
 
-.intro-cta {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  display: flex;
-  justify-content: center;
-  inline-size: 100%;
-  block-size: 4rem;
-  margin-block-start: 1.5rem;
-}
-
-/* laptops and tablets: one centred group, the button right under the line */
-@media (min-width: 48rem) and (min-height: 36rem) {
-  .js .intro {
-    justify-content: center;
-  }
-
-  .intro-main {
-    flex: none;
-  }
-
-  .intro-cta {
-    block-size: 4.75rem;
-    margin-block-start: clamp(2rem, 7svh, 3.75rem);
-  }
-
-}
-
-/* phones held sideways: less air, so the wordmark keeps its size */
-@media (max-height: 30rem) {
-  .intro {
-    padding-block-start: max(2.75rem, env(safe-area-inset-top));
-  }
-
-  .intro-main {
-    gap: 0.75rem;
-  }
-
-  .intro-art {
-    inline-size: min(62%, 24rem, (100svh - 12.5rem) * 1.5);
-  }
-
-  .intro-line {
-    max-inline-size: 26em;
-    font-size: 1.375rem;
-  }
-
-  .intro-cta {
-    block-size: 3.5rem;
-    margin-block-start: 0.75rem;
-  }
-}
-
-/* ---- the art: the wordmark (markup: src/components/sections/intro-stage.ts) */
-
-.intro-art .wordmark-letter {
-  fill: var(--intro-unlit);
-}
-
-/* ---- React-only controls (absent from the boot screen's first frame) ---- */
-
-.intro-enter {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: min(100%, 21rem);
-  block-size: 100%;
-  padding: 0 2rem;
-  border: 0;
-  border-radius: 999px;
-  background-color: var(--intro-mustard);
-  color: var(--intro-ink);
-  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  font-size: 1.75rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  cursor: pointer;
-  visibility: hidden;
-  opacity: 0;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transition:
-    background-color 0.4s var(--intro-ease),
-    color 0.4s var(--intro-ease),
-    box-shadow 0.4s var(--intro-ease),
-    scale 0.2s var(--intro-ease);
-}
-
-@media (min-width: 48rem) and (min-height: 36rem) {
-  .intro-enter {
-    inline-size: 20rem;
-    font-size: 2rem;
-  }
-}
-
-.intro-enter:hover {
-  background-color: #d3942b;
-}
-
-.intro-enter:active {
-  scale: 0.97;
-}
-
-.intro-enter:focus-visible {
-  outline: 3px solid var(--intro-white);
-  outline-offset: 4px;
-}
-
-/* still loading what the hero needs: an outline pill whose ring draws with the
-   real progress; it fills once everything is in */
-.intro-enter[data-ready="false"] {
-  background-color: transparent;
-  color: var(--intro-white);
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.28);
-}
-
-.intro-enter-ring {
+/* the wordmark is in the exact middle of the screen; the line hangs below it */
+.js .intro-line {
   position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  overflow: visible;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s var(--intro-ease);
+  inset-block-start: calc(50% + var(--intro-art-height) / 2 + clamp(1.25rem, 4svh, 2rem));
 }
 
-.intro-enter[data-ready="false"] .intro-enter-ring {
-  opacity: 1;
+@media (min-width: 48rem), (max-height: 30rem) {
+  .intro-line {
+    max-inline-size: none;
+  }
 }
 
-.intro-enter-ring rect {
-  fill: none;
-  stroke: var(--intro-mustard);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: var(--intro-progress, 0) 1;
-  transition: stroke-dasharray 0.5s var(--intro-ease);
+/* ---- the art (markup: src/components/sections/intro-stage.ts) ----------- */
+
+/* every case but "full" shows the finished wordmark */
+.intro-draw {
+  display: none;
 }
 
-.intro-enter-label {
-  position: relative;
+.js[data-intro="full"] .intro-draw {
+  display: inline;
+}
+
+/* only the intro's own: the hero's wordmark uses the same class */
+.js[data-intro="full"] .intro .wordmark-letter {
+  visibility: hidden;
+}
+
+.js[data-intro="full"] .intro-line,
+.js[data-intro="quick"] .intro-line {
+  visibility: hidden;
+}
+
+/* 1 · the stroke draws in, left to right, before any JavaScript is here. Only on
+   the boot screen: React takes over when it is drawn (intro.tsx), so it never
+   restarts. The origin is the stroke's left end, in viewBox units. */
+.js[data-intro="full"] #boot .intro-draw {
+  transform-origin: 68.4px 0;
+  animation: intro-draw 0.45s cubic-bezier(0.455, 0.03, 0.515, 0.955) both;
+}
+
+@keyframes intro-draw {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 /* ---- no JavaScript, or the app could not load: a plain readable page ---- */
 
 .boot-fallback {
-  display: none;
-}
-
-.no-js .intro-art .wordmark-letter {
-  fill: var(--intro-white);
-}
-
-.no-js .intro-line {
-  color: var(--intro-white);
-}
-
-.no-js .intro-cta {
   display: none;
 }
 

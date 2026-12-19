@@ -1,8 +1,9 @@
 // Sound (cafe-motion §9) — not built yet. This is the hook for it.
 //
-// Sound is OFF by default. The intro's button tap (and the skip button)
-// call startSoundIfChosen() synchronously, inside the user gesture, because
-// browsers only let audio start from one. When sound ships, this function:
+// Sound is OFF by default. A tap or click that skips the intro calls
+// startSoundIfChosen() synchronously, inside the user gesture, because
+// browsers only let audio start from one. TODO(ichi): the intro now plays by
+// itself, so when sound ships, the page's first tap must call it too. Then this function:
 //   1. reads the visitor's saved choice (localStorage, inside try/catch)
 //   2. if it is "on": lazy-loads Howler + the sprite and resumes/unlocks the
 //      AudioContext right here, before returning (no await before the unlock)

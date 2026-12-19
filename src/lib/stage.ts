@@ -5,14 +5,11 @@ import { useSyncExternalStore } from "react";
 // The stage itself (three, R3F, drei, the hero model) is a lazy chunk:
 // src/three/stage.tsx. This module is the small, always-loaded side of it:
 //
-//   requestStage()  the intro calls it once its timeline starts (CLAUDE.md §10:
-//                   "the 3D loads as a lazy chunk after the intro starts");
+//   requestStage()  App calls it when the intro has closed (CLAUDE.md §10);
 //                   App then mounts <StageHost/>, which imports the chunk
-//   revealHero()    the intro calls it when it closes: the
-//                   hero is about to be seen, so the poster may show and the
-//                   stage may render. Before that, the poster is hidden (it
-//                   must not be an LCP candidate behind the intro overlay) and
-//                   the stage stays paused under the overlay
+//   revealHero()    the intro calls it as it hands off: the hero is about to be
+//                   seen, so the stage may render. The poster is already painted
+//                   under the intro
 //   status          the stage chunk reports how far it got; the hero fades its
 //                   poster out once the 3D is "live"
 //   pour            the pour's own 3D (a second View, its own lazy chunk):
@@ -44,9 +41,6 @@ export type StageSnapshot = {
 };
 
 export type PourStatus = "none" | "requested" | "live" | "failed";
-
-/** a class on <html>: CSS shows the hero poster only once the hero is revealed */
-export const HERO_REVEALED_CLASS = "hero-revealed";
 
 let snapshot: StageSnapshot = {
   requested: false,
@@ -97,9 +91,8 @@ export function requestStage(): void {
   set({ requested: true });
 }
 
-/** the hero is about to be seen: show its poster, let the stage render (idempotent) */
+/** the hero is about to be seen: let the stage render (idempotent) */
 export function revealHero(): void {
-  document.documentElement.classList.add(HERO_REVEALED_CLASS);
   set({ revealed: true });
 }
 

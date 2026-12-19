@@ -1,0 +1,700 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "lenis/dist/lenis.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ----------------------------------------------------------------------------
+   fonts — system fonts for now.
+   TODO(ichi): put the originals in source-assets/fonts, build the web fonts with
+   scripts/fonts.py (npm run assets:fonts), declare the @font-face rules here
+   (the boot screen's display face goes in src/critical.css, where it is inlined)
+   and name the families in the --font-* tokens and in src/lib/boot-fonts.ts.
+   -------------------------------------------------------------------------- */
+
+/* ----------------------------------------------------------------------------
+   brand tokens — utilities: bg-navy, text-cream, bg-tint-matcha, font-display …
+   -------------------------------------------------------------------------- */
+
+@theme {
+  /* TODO(ichi): a neutral gray ramp under the original token names (CLAUDE.md §5).
+     Set the real palette here from brand/brand.md; keep the pairs at WCAG AA. */
+  --color-navy: #3a3a3a; /* primary */
+  --color-deep-blue: #2b2b2b; /* primary, darker */
+  --color-cream: #f7f7f7;
+
+  /* tints and shades of the three */
+  --color-cream-deep: #ebebeb; /* quiet surfaces */
+  --color-navy-soft: #e5e5e5; /* light wash */
+  --color-navy-muted: #636363; /* secondary text on cream */
+  --color-navy-line: #d0d0d0; /* hairlines on cream (decorative, not text) */
+  --color-night: #1c1c1c; /* where the sky ends */
+  --color-night-raised: #2e2e2e; /* surfaces at night */
+  --color-night-muted: #b8b8b8; /* secondary text at night */
+
+  /* per-item scene tints: each has its own ink so text on it stays AA */
+  --color-tint-matcha: #b0b0b0;
+  --color-tint-matcha-ink: #1c1c1c;
+  --color-tint-rose: #dcdcdc;
+  --color-tint-rose-ink: #3a3a3a;
+  --color-tint-mango: #c8c8c8;
+  --color-tint-mango-ink: #3a3a3a;
+  --color-tint-citric: #6b6b6b;
+  --color-tint-citric-ink: #f7f7f7;
+  /* the pour's drink */
+  --color-tint-latte: #6e6e6e;
+  --color-tint-latte-ink: #f7f7f7;
+
+  --font-display: ui-sans-serif, system-ui, sans-serif;
+  --font-menu: ui-serif, Georgia, serif;
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+
+  --ease-ui: cubic-bezier(0.215, 0.61, 0.355, 1); /* ≈ power3.out */
+  --ease-scene: cubic-bezier(0.455, 0.03, 0.515, 0.955); /* ≈ power2.inOut */
+}
+
+/* the day → night background. A registered <color> so GSAP and CSS can
+   interpolate it; the page-wide ScrollTrigger will scrub it cream → night. */
+@property --sky {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f7f7f7;
+}
+
+@property --sky-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3a3a3a;
+}
+
+/* ----------------------------------------------------------------------------
+   shadcn semantic variables → brand
+   -------------------------------------------------------------------------- */
+
+@theme inline {
+  --font-heading: var(--font-display);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-sky: var(--sky);
+  --color-sky-ink: var(--sky-ink);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* day: light paper, dark ink */
+:root {
+  --sky: var(--color-cream);
+  --sky-ink: var(--color-navy);
+
+  --background: var(--color-cream);
+  --foreground: var(--color-navy);
+  --card: var(--color-cream);
+  --card-foreground: var(--color-navy);
+  --popover: var(--color-cream);
+  --popover-foreground: var(--color-navy);
+  --primary: var(--color-navy);
+  --primary-foreground: var(--color-cream);
+  --secondary: var(--color-cream-deep);
+  --secondary-foreground: var(--color-navy);
+  --muted: var(--color-cream-deep);
+  --muted-foreground: var(--color-navy-muted);
+  --accent: var(--color-navy-soft);
+  --accent-foreground: var(--color-navy);
+  --destructive: oklch(0.577 0.245 27.325); /* functional only, never decorative */
+  --border: var(--color-navy-line);
+  --input: var(--color-navy-line);
+  --ring: var(--color-navy);
+  --chart-1: var(--color-navy);
+  --chart-2: var(--color-deep-blue);
+  --chart-3: var(--color-navy-muted);
+  --chart-4: var(--color-navy-line);
+  --chart-5: var(--color-cream-deep);
+  --radius: 0.875rem;
+  --sidebar: var(--color-cream);
+  --sidebar-foreground: var(--color-navy);
+  --sidebar-primary: var(--color-navy);
+  --sidebar-primary-foreground: var(--color-cream);
+  --sidebar-accent: var(--color-navy-soft);
+  --sidebar-accent-foreground: var(--color-navy);
+  --sidebar-border: var(--color-navy-line);
+  --sidebar-ring: var(--color-navy);
+}
+
+/* night: put .dark on a section that sits on the night sky
+   (visit us, footer) and shadcn components follow */
+.dark {
+  --background: var(--color-night);
+  --foreground: var(--color-cream);
+  --card: var(--color-night-raised);
+  --card-foreground: var(--color-cream);
+  --popover: var(--color-night-raised);
+  --popover-foreground: var(--color-cream);
+  --primary: var(--color-cream);
+  --primary-foreground: var(--color-navy);
+  --secondary: var(--color-night-raised);
+  --secondary-foreground: var(--color-cream);
+  --muted: var(--color-night-raised);
+  --muted-foreground: var(--color-night-muted);
+  --accent: var(--color-night-raised);
+  --accent-foreground: var(--color-cream);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: rgb(247 247 247 / 0.14);
+  --input: rgb(247 247 247 / 0.2);
+  --ring: var(--color-cream);
+  --sidebar: var(--color-night);
+  --sidebar-foreground: var(--color-cream);
+  --sidebar-primary: var(--color-cream);
+  --sidebar-primary-foreground: var(--color-navy);
+  --sidebar-accent: var(--color-night-raised);
+  --sidebar-accent-foreground: var(--color-cream);
+  --sidebar-border: rgb(247 247 247 / 0.14);
+  --sidebar-ring: var(--color-cream);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    background-color: var(--sky);
+    color: var(--sky-ink);
+    /* single-weight display faces must never be faux-bolded or faux-italicised */
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply text-foreground;
+    min-height: 100svh;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  /* programmatic focus targets (the hero heading after the intro, <main>) are
+     not controls: no ring */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+/* vertical category names (logical: follows writing direction) */
+@utility writing-vertical {
+  writing-mode: vertical-rl;
+}
+
+/* a price: always the menu face, lining figures, never wraps "100 egp" apart */
+@utility price {
+  font-family: var(--font-menu);
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+
+/* ----------------------------------------------------------------------------
+   the 3D stage (src/three/stage.tsx): one canvas for the whole page, fixed
+   behind the DOM. Transparent — the cream is the page's own. 100lvh, so the
+   mobile URL bar never resizes it; drei <View>s draw into their own boxes.
+   -------------------------------------------------------------------------- */
+
+.stage-canvas {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.stage-view {
+  position: absolute;
+  inset: 0;
+}
+
+/* ----------------------------------------------------------------------------
+   1 · hero (src/components/sections/hero.tsx)
+
+   stack  phones and portrait tablets: wordmark / model / line, centred
+   split  wide screens: wordmark and line at the start, the model at the end
+   The model box keeps the poster's aspect (stage-rig.json → framings) and is
+   sized with container units, so it is as big as its cell allows.
+   -------------------------------------------------------------------------- */
+
+@layer components {
+  .hero {
+    position: relative;
+    /* the stage sticks for ~1.5 screens of scroll */
+    height: 250svh;
+    /* horizontal drags turn the model (touch); vertical swipes scroll */
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .hero-stage {
+    position: sticky;
+    inset-block-start: 0;
+    height: 100svh;
+    overflow: clip;
+  }
+
+  .hero-view {
+    position: absolute;
+    inset: 0;
+  }
+
+  .hero-layout {
+    position: relative;
+    display: grid;
+    height: 100%;
+    grid-template-areas: "title" "model" "line";
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    justify-items: center;
+    row-gap: 0.75rem;
+    padding-block: max(1.5rem, env(safe-area-inset-top)) max(1.75rem, env(safe-area-inset-bottom));
+    padding-inline: 1rem;
+    color: var(--color-navy);
+  }
+
+  .hero-title {
+    grid-area: title;
+    width: clamp(14rem, 50vw, 24rem);
+  }
+
+  .hero-wordmark {
+    width: 100%;
+  }
+
+  /* full-bleed on phones: the model box may use the whole width */
+  .hero-model-cell {
+    grid-area: model;
+    display: grid;
+    place-items: center;
+    width: calc(100% + 2rem);
+    min-height: 0;
+    margin-inline: -1rem;
+    container-type: size;
+  }
+
+  .hero-model {
+    width: min(100cqw, 100cqh * 0.8);
+    aspect-ratio: 4 / 5;
+  }
+
+  .hero-model picture,
+  .hero-poster {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* hidden behind the intro (not an LCP candidate there); shown when the lens
+     opens; faded out under the live 3D (opacity, so its alt stays readable) */
+  .hero-poster {
+    visibility: hidden;
+    transition: opacity 0.6s var(--ease-scene);
+  }
+
+  .hero-revealed .hero-poster,
+  .no-js .hero-poster {
+    visibility: visible;
+  }
+
+  .hero[data-stage="live"] .hero-poster {
+    opacity: 0;
+  }
+
+  .hero-line {
+    grid-area: line;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 7.2vw, 2.25rem);
+    line-height: 1;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  @media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+    .hero {
+      height: 280svh;
+    }
+
+    .hero-layout {
+      grid-template-areas: ". model" "title model" "line model" ". model";
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+      grid-template-rows: 1fr auto auto 1fr;
+      justify-items: start;
+      column-gap: clamp(1rem, 3vw, 3rem);
+      row-gap: clamp(1.25rem, 2.5vw, 2rem);
+      padding-block: clamp(1rem, 4svh, 2.5rem);
+      padding-inline: clamp(2rem, 7vw, 8rem) clamp(1rem, 3vw, 3rem);
+    }
+
+    .hero-title {
+      width: min(100%, 36rem);
+    }
+
+    .hero-model-cell {
+      width: 100%;
+      margin-inline: 0;
+    }
+
+    .hero-model {
+      width: min(100cqw, 100cqh);
+      aspect-ratio: 1;
+    }
+
+    .hero-line {
+      font-size: clamp(1.75rem, 2.7vw, 3rem);
+      text-align: start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero {
+      height: auto;
+    }
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   2 · the pour (src/components/sections/pour.tsx, choreography in
+   src/lib/pour-plan.ts)
+
+   The section overlaps the hero's last screen (negative margin) and sits
+   above it, so its sticky stage takes over while the hero still pushes in on
+   the cup: the lens opens from there. The stage is 100lvh — the mobile URL bar
+   never resizes the canvas; text keeps clear of the bar with
+   (100lvh - 100svh). Nothing on the stage takes pointer events.
+   -------------------------------------------------------------------------- */
+
+@layer components {
+  .pour {
+    position: relative;
+    z-index: 1;
+    height: calc(var(--pour-run) * 1svh + 100lvh);
+    margin-block-start: calc((var(--pour-overlap) + 100) * -1svh);
+    pointer-events: none;
+  }
+
+  .pour-stage {
+    position: sticky;
+    inset-block-start: 0;
+    height: 100lvh;
+    overflow: clip;
+    contain: strict;
+  }
+
+  /* the box the 3D View tracks (src/three/stage.tsx): the canvas itself is the page's fixed one */
+  .pour-view {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* without the 3D (still loading, or failed): night under the DOM words */
+  .pour-backdrop {
+    position: absolute;
+    inset: 0;
+    display: none;
+    background: var(--color-night);
+    opacity: 0;
+    will-change: opacity;
+  }
+
+  .pour:not([data-pour="live"]) .pour-backdrop {
+    display: block;
+  }
+
+  /* no WebGL: the stills from the real render, crossfading by beat */
+  .pour-backdrop picture {
+    position: absolute;
+    inset: 0;
+  }
+
+  .pour-backdrop-still {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.9s var(--ease-scene);
+  }
+
+  .pour[data-still="ice"] .pour-backdrop-still[data-still="ice"],
+  .pour[data-still="milk"] .pour-backdrop-still[data-still="milk"],
+  .pour[data-still="espresso"] .pour-backdrop-still[data-still="espresso"] {
+    opacity: 1;
+  }
+
+  /* the lines sit on the night tone, AA over the brightest highlight on the floor */
+  .pour-scrim {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    height: 64%;
+    background: linear-gradient(
+      to top,
+      rgb(28 28 28 / 0.9) 0%,
+      rgb(28 28 28 / 0.8) 28%,
+      rgb(28 28 28 / 0.38) 62%,
+      rgb(28 28 28 / 0) 100%
+    );
+    opacity: 0;
+    will-change: opacity;
+  }
+
+  .pour-steps {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: calc(100lvh - 100svh);
+    display: grid;
+    margin: 0;
+    padding-inline: clamp(1.25rem, 6vw, 6.5rem);
+    padding-block-end: max(2.25rem, calc(env(safe-area-inset-bottom) + 1.25rem), 7svh);
+    color: var(--color-cream);
+    list-style: none;
+  }
+
+  .pour-step {
+    grid-area: 1 / 1;
+    display: grid;
+    justify-items: start;
+    align-content: end;
+    row-gap: 0.4rem;
+  }
+
+  /* the line mask the word rises through (room for descenders) */
+  .pour-word-mask {
+    display: block;
+    overflow: clip;
+    padding-block: 0.08em 0.14em;
+    margin-block: -0.08em -0.14em;
+  }
+
+  /* the 3D draws the word behind the glass (mid/high): the DOM keeps it for screen readers */
+  .pour[data-words="3d"] .pour-word-mask {
+    opacity: 0;
+  }
+
+  .pour-word {
+    display: block;
+    will-change: transform;
+    font-family: var(--font-display);
+    font-size: clamp(4.25rem, 21vw, 13.5rem);
+    /* 1: system fonts' descenders must clear the line below; tighten it for the real display face */
+    line-height: 1.2;
+  }
+
+  .pour-line {
+    display: block;
+    max-width: 28ch;
+    font-size: clamp(1rem, 0.6vw + 0.85rem, 1.3rem);
+    line-height: 1.35;
+    opacity: 0;
+  }
+
+  /* the payoff, on the page's own cream */
+  .pour-payoff {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    row-gap: clamp(0.4rem, 1.4svh, 0.9rem);
+    padding-block: max(1.5rem, env(safe-area-inset-top)) calc(100lvh - 100svh + 2rem);
+    padding-inline: 1.25rem;
+    color: var(--color-navy);
+    text-align: center;
+  }
+
+  .pour-payoff-media {
+    position: relative;
+    width: min(13.25rem, 52vw, 30svh);
+    margin-block-end: clamp(0.25rem, 1.5svh, 1rem);
+    opacity: 0;
+  }
+
+  .pour-payoff-image {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* the brand's arrow, pointing at the cup from the start side */
+  .pour-payoff-arrow {
+    position: absolute;
+    inset-inline-end: calc(100% - 0.75rem);
+    inset-block-start: 40%;
+    width: clamp(4.75rem, 22vw, 7.5rem);
+    opacity: 0;
+  }
+
+  /* the vertical category pill. The box is placed in the
+     page's writing mode; only the pill inside turns vertical (logical insets
+     on a vertical element would resolve against its own axes) */
+  .pour-payoff-category {
+    position: absolute;
+    inset-inline-start: calc(100% + 0.4rem);
+    inset-block-start: 16%;
+    margin: 0;
+    opacity: 0;
+  }
+
+  .pour-payoff-category > span {
+    display: block;
+    padding: 0.85rem 0.3rem;
+    border: 1.5px solid currentColor;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    line-height: 1;
+    writing-mode: vertical-rl;
+  }
+
+  .pour-payoff-name {
+    margin: 0;
+    font-family: var(--font-menu);
+    font-size: clamp(1.85rem, 8.5vw, 3rem);
+    font-weight: 400;
+    line-height: 1;
+    opacity: 0;
+  }
+
+  /* the price: the amount in the menu face, the unit smaller in the body face */
+  .pour-payoff-price {
+    margin: 0;
+    font-size: clamp(1.4rem, 5.6vw, 1.75rem);
+    line-height: 1;
+    color: var(--color-navy);
+    opacity: 0;
+  }
+
+  .pour-payoff-unit {
+    font-family: var(--font-sans);
+    font-size: 0.6em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  @media (min-width: 48rem) {
+    .pour-payoff-media {
+      width: min(15rem, 34svh);
+    }
+
+    .pour-payoff-name {
+      font-size: clamp(2.75rem, 4.2vw, 4.25rem);
+    }
+
+    .pour-payoff-price {
+      font-size: clamp(1.75rem, 2.1vw, 2.25rem);
+    }
+
+    .pour-payoff-category > span {
+      font-size: 1.25rem;
+    }
+  }
+
+  /* ---- reduced motion: stacked frames that crossfade in, no scrubbing ---- */
+
+  .pour-calm-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pour-calm-step {
+    position: relative;
+    display: grid;
+    align-items: end;
+    min-height: 100svh;
+    overflow: clip;
+    background: var(--color-night);
+  }
+
+  .pour-calm-step picture {
+    position: absolute;
+    inset: 0;
+  }
+
+  .pour-calm-still {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 55%;
+    opacity: 0;
+    transition: opacity 0.9s var(--ease-scene);
+  }
+
+  .pour-calm-step[data-seen] .pour-calm-still {
+    opacity: 1;
+  }
+
+  .pour-calm-step .pour-scrim {
+    opacity: 1;
+  }
+
+  .pour-calm-text {
+    position: relative;
+    display: grid;
+    row-gap: 0.4rem;
+    margin: 0;
+    padding: 0 clamp(1.25rem, 6vw, 6.5rem) max(2.25rem, 7svh);
+    color: var(--color-cream);
+  }
+
+  .pour-calm-text .pour-line {
+    opacity: 1;
+  }
+
+  .pour-calm-payoff {
+    position: relative;
+    min-height: 100svh;
+  }
+
+  .pour-calm-payoff :is(.pour-payoff-media, .pour-payoff-arrow, .pour-payoff-category, .pour-payoff-name, .pour-payoff-price) {
+    opacity: 1;
+  }
+
+  @media (min-aspect-ratio: 9/10) {
+    .pour-calm-still {
+      object-position: 50% 50%;
+    }
+  }
+}

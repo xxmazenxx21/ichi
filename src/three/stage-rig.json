@@ -1,0 +1,45 @@
+{
+  "$comment": "The hero's first frame: the camera, light cards and tone mapping of the WebGL stage (src/three). Render the hero poster from the same numbers, so the poster and the first 3D frame match. Units: scene units, degrees; the model stands on y = 0 and is about 2 tall.",
+  "toneMapping": "neutral",
+  "exposure": 1.5,
+  "camera": { "near": 0.05, "far": 60 },
+  "framings": {
+    "stack": {
+      "aspect": 0.8,
+      "fov": 26,
+      "target": [-0.02, 1.0, 0.02],
+      "azimuth": 24,
+      "elevation": 7,
+      "distance": 5.35
+    },
+    "split": {
+      "aspect": 1,
+      "fov": 26,
+      "target": [-0.02, 1.0, 0.02],
+      "azimuth": 24,
+      "elevation": 7,
+      "distance": 5.45
+    }
+  },
+  "environment": {
+    "$comment": "light cards (like drei <Lightformer>) baked once by stage-lights.tsx into a prefiltered environment map seen from the origin.",
+    "background": "#545454",
+    "intensity": 1,
+    "cards": [
+      { "name": "key", "form": "rect", "position": [-4.5, 5, 5], "scale": [5, 4], "color": "#fafafa", "intensity": 5.5 },
+      { "name": "fill", "form": "rect", "position": [6, 1.5, 4], "scale": [6, 4], "color": "#f7f7f7", "intensity": 2.2 },
+      { "name": "rim", "form": "rect", "position": [3.5, 4, -6], "scale": [2, 7], "color": "#ffffff", "intensity": 4 },
+      { "name": "top", "form": "circle", "position": [0, 8, 0], "scale": [5, 5], "color": "#ffffff", "intensity": 3 },
+      { "name": "glint", "form": "rect", "position": [-1, 2.2, 7], "scale": [9, 0.45], "color": "#ffffff", "intensity": 6 }
+    ]
+  },
+  "contactShadow": {
+    "$comment": "drei <ContactShadows>, baked once (the model's base never moves).",
+    "position": [0, 0.002, 0],
+    "scale": 4.4,
+    "far": 0.9,
+    "blur": 2.6,
+    "opacity": 0.42,
+    "color": "#1c1c1c"
+  }
+}

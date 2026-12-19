@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- TODO(ichi): real title, description, theme color and Open Graph image -->
+    <title>ichi — Page title placeholder</title>
+    <meta
+      name="description"
+      content="Meta description placeholder. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt."
+    />
+    <meta name="theme-color" content="#3a3a3a" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Runs before the first paint (it is not the app):
+      // - .js turns the boot screen into the intro overlay; without JS it stays
+      //   a small static page (see src/critical.css), so nobody is trapped
+      // - .intro-lock locks scrolling until the intro closes
+      // - every fresh load starts at the top
+      // - if the app never takes over (bundle failed, crashed, or 15 s passed),
+      //   fall back to the static page
+      (function () {
+        var root = document.documentElement;
+        root.className = "js intro-lock";
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+        function fallBack() {
+          if (!root.hasAttribute("data-app")) root.className = "no-js";
+        }
+        window.addEventListener(
+          "error",
+          function (event) {
+            var target = event.target;
+            if (!target || target === window || target.tagName === "SCRIPT") fallBack();
+          },
+          true,
+        );
+        setTimeout(fallBack, 15000);
+      })();
+    </script>
+    <!-- boot:modulepreload -->
+    <!-- boot:font-preload -->
+    <!-- boot:hero-poster -->
+    <!-- boot:critical-css -->
+  </head>
+  <body>
+    <!-- boot:screen -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

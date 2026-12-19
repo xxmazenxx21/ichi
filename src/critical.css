@@ -1,0 +1,326 @@
+/* ============================================================================
+   critical.css — inlined into index.html as a <style> by
+   scripts/vite-plugin-boot-screen.ts (never imported from JS).
+
+   It paints the static boot screen with no JavaScript, and it styles the React
+   intro, which renders the very same first frame on top of it — one set of
+   rules for both, so the handover cannot jump. Plain CSS, no Tailwind: it must
+   not depend on the main stylesheet.
+
+   Modes (class on <html>, set by the inline script in index.html):
+     .no-js       no JavaScript, or the app failed to load → the boot screen is
+                  a small static page (wordmark lit, links shown), never a trap
+     .js          the boot screen / intro is a fixed overlay above the page
+     .intro-lock  scrolling is locked while the intro is open
+   ========================================================================== */
+
+/* TODO(ichi): the display face goes here (not in index.css) once it is chosen:
+   scripts/vite-plugin-boot-screen.ts turns every url("/fonts/….woff2") in this
+   file into a data URI, so the boot screen and the intro line paint in it from
+   the first frame — no request, no wait, no swap. Keep only tiny faces here.
+   Until then everything uses system fonts. */
+
+/* ---- scroll lock (native). Lenis is locked separately by the intro.
+   The reserved gutter keeps the page from shifting when the scrollbar returns;
+   the dark fill covers that gutter while the overlay is up. */
+html.intro-lock {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  background-color: #3a3a3a;
+}
+
+html.intro-lock body {
+  overflow: hidden;
+}
+
+/* ---- the intro / boot screen ------------------------------------------- */
+
+.intro {
+  --intro-navy: #3a3a3a;
+  --intro-cream: #f7f7f7;
+  --intro-night: #1c1c1c;
+  /* the wordmark and the line before they light up */
+  --intro-unlit: #636363;
+  --intro-ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-block-size: 100svh;
+  padding-block: max(3.75rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-bottom));
+  padding-inline: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  background-color: var(--intro-navy);
+  color: var(--intro-cream);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.intro *,
+.intro *::before,
+.intro *::after {
+  box-sizing: border-box;
+}
+
+.js .intro {
+  position: fixed;
+  inset: 0;
+  /* the scrollbar gutter can start at a fractional pixel: run 2px into it (it
+     clips fixed content) so no hairline of the page shows at that edge */
+  inset-inline-end: -2px;
+  z-index: 100;
+  min-block-size: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  /* pinch-zoom stays available */
+  touch-action: pinch-zoom;
+  outline: none;
+}
+
+/* the static boot screen sits above the React intro until React takes over */
+.js #boot {
+  z-index: 101;
+}
+
+.intro-main {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.5rem, 5svh, 2.75rem);
+  inline-size: 100%;
+}
+
+/* the wordmark. Height follows the viewBox (400 × 76 ≈ 5.26) */
+.intro-art {
+  display: block;
+  inline-size: min(78%, 36rem, (100svh - 19rem) * 2.9);
+  block-size: auto;
+  overflow: visible;
+}
+
+.intro-line {
+  margin: 0;
+  max-inline-size: 11.5em;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(2rem, 1.35rem + 2.5vw, 3.5rem);
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1.04;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--intro-unlit);
+}
+
+.intro-cta {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 4rem;
+  margin-block-start: 1.5rem;
+}
+
+/* laptops and tablets: one centred group, the button right under the line */
+@media (min-width: 48rem) and (min-height: 36rem) {
+  .js .intro {
+    justify-content: center;
+  }
+
+  .intro-main {
+    flex: none;
+  }
+
+  .intro-cta {
+    block-size: 4.75rem;
+    margin-block-start: clamp(2rem, 7svh, 3.75rem);
+  }
+
+}
+
+@media (min-width: 64rem) {
+  .intro-line {
+    max-inline-size: 20em;
+  }
+}
+
+/* phones held sideways: less air, so the wordmark keeps its size */
+@media (max-height: 30rem) {
+  .intro {
+    padding-block-start: max(2.75rem, env(safe-area-inset-top));
+  }
+
+  .intro-main {
+    gap: 0.75rem;
+  }
+
+  .intro-art {
+    inline-size: min(78%, 36rem, (100svh - 12.5rem) * 2.9);
+  }
+
+  .intro-line {
+    max-inline-size: 20em;
+    font-size: 1.75rem;
+  }
+
+  .intro-cta {
+    block-size: 3.5rem;
+    margin-block-start: 0.75rem;
+  }
+}
+
+/* ---- the art: the wordmark (markup: src/components/sections/intro-stage.ts) */
+
+.intro-art .wordmark-letter {
+  fill: var(--intro-unlit);
+}
+
+/* ---- React-only controls (absent from the boot screen's first frame) ---- */
+
+.intro-enter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: min(100%, 21rem);
+  block-size: 100%;
+  padding: 0 2rem;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--intro-cream);
+  color: var(--intro-navy);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 2.125rem;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  visibility: hidden;
+  opacity: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    background-color 0.4s var(--intro-ease),
+    color 0.4s var(--intro-ease),
+    box-shadow 0.4s var(--intro-ease),
+    scale 0.2s var(--intro-ease);
+}
+
+@media (min-width: 48rem) and (min-height: 36rem) {
+  .intro-enter {
+    inline-size: 20rem;
+    font-size: 2.5rem;
+  }
+}
+
+.intro-enter:hover {
+  background-color: #ebebeb;
+}
+
+.intro-enter:active {
+  scale: 0.97;
+}
+
+.intro-enter:focus-visible {
+  outline: 3px solid var(--intro-cream);
+  outline-offset: 4px;
+}
+
+/* still loading what the hero needs: an outline pill whose ring draws with the
+   real progress; it fills once everything is in */
+.intro-enter[data-ready="false"] {
+  background-color: transparent;
+  color: var(--intro-cream);
+  box-shadow: inset 0 0 0 2px rgb(247 247 247 / 0.22);
+}
+
+.intro-enter-ring {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s var(--intro-ease);
+}
+
+.intro-enter[data-ready="false"] .intro-enter-ring {
+  opacity: 1;
+}
+
+.intro-enter-ring rect {
+  fill: none;
+  stroke: var(--intro-cream);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: var(--intro-progress, 0) 1;
+  transition: stroke-dasharray 0.5s var(--intro-ease);
+}
+
+.intro-enter-label {
+  position: relative;
+  /* optical centring: the face sits high on its line */
+  translate: 0 0.04em;
+}
+
+/* ---- no JavaScript, or the app could not load: a plain readable page ---- */
+
+.boot-fallback {
+  display: none;
+}
+
+.no-js .intro-art .wordmark-letter {
+  fill: var(--intro-cream);
+}
+
+.no-js .intro-line {
+  color: var(--intro-cream);
+}
+
+.no-js .intro-cta {
+  display: none;
+}
+
+.no-js .boot-fallback {
+  display: block;
+  margin-block: 2.5rem 1rem;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.no-js .boot-fallback p {
+  margin: 0;
+}
+
+.no-js .boot-fallback ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem 1.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.no-js .boot-fallback a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--intro-cream);
+  /* preflight inherits text-decoration: put the link cue back */
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.no-js .boot-fallback a:focus-visible {
+  outline: 3px solid var(--intro-cream);
+  outline-offset: 4px;
+  border-radius: 2px;
+}

@@ -10,11 +10,7 @@
 // the 3D camera frames the same box. So the 3D fades in over the poster
 // without a jump.
 //
-// Shared by the hero's <picture> and the <link rel="preload"> tags the
-// boot-screen plugin writes into index.html — media and sizes must match, or
-// the browser would preload one file and render another.
-//
-// Imported by vite.config.ts: keep relative imports with a .ts extension.
+// Loaded lazily: the giraffe is the page's first scene.
 
 import { posterImages, type ImageVariant } from "./image-manifest.ts";
 

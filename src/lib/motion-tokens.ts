@@ -6,7 +6,7 @@ export type IntroMode = "always" | "first-visit" | "daily";
 /**
  * How often the full intro plays. Change this one line to switch:
  *   "always"       every visit and every refresh (client demos)
- *   "first-visit"  once; then the wordmark just fades into the hero (0.5 s)
+ *   "first-visit"  once; then the wordmark just fades into the giraffe (0.5 s)
  *   "daily"        again when it was last seen 24 hours ago or more
  * Skipping works in every mode, and reduced motion always gets the still version.
  * scripts/vite-plugin-boot-screen.ts writes it into index.html, where it is read

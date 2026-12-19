@@ -4,10 +4,11 @@ One row per asset, component or library beyond the base stack (Vite, React, Type
 
 ## Client-provided
 
-None yet. TODO(ichi): the official vector logo, product photos and menu, one row each.
+TODO(ichi): the official vector logo, product photos and menu, one row each.
 
 | Asset | File(s) | Source URL | Author | License | Notes |
 | ----- | ------- | ---------- | ------ | ------- | ----- |
+| the giraffe painting | `brand/art/` → `scripts/giraffe.py` → `public/assets/giraffe/` | client-provided | TODO(ichi): the artist's name | TODO(ichi): the artist's written permission for the website, before launch | the version without the carrot repaints the mouth; cut into layers by colour, the hidden parts filled by script; the frame around it is drawn by the script, not the café's own |
 
 ## Fonts
 
@@ -36,6 +37,7 @@ All three are free for commercial use and self-hosted. The license texts ship in
 | Lenis | `lenis` | https://github.com/darkroomengineering/lenis | darkroom.engineering | MIT | smooth wheel scroll |
 | Motion | `motion` | https://motion.dev | Matt Perry | MIT | component UI motion |
 | sharp (dev) | `sharp` | https://sharp.pixelplumbing.com | Lovell Fuller | Apache-2.0 | `scripts/images.mjs`, `scripts/placeholders.mjs`, `scripts/pour-stills.mjs`; not shipped |
+| NumPy, SciPy, Pillow (build, Python) | `scripts/giraffe.py` | https://numpy.org · https://scipy.org · https://python-pillow.org | their authors | BSD-3-Clause · BSD-3-Clause · MIT-CMU | cuts the giraffe painting into layers; not shipped |
 | fontTools + brotli (build, Python) | `scripts/fonts.py` | https://github.com/fonttools/fonttools | fontTools authors | MIT | font subsetting, not shipped |
 | @gltf-transform/cli 4.5 (dev) | `@gltf-transform/cli` | https://gltf-transform.dev | Don McCurdy | MIT | optimizes (meshopt + quantization), validates and inspects GLBs; not shipped |
 | three.js 0.187 | `three` | https://threejs.org | mrdoob and three.js authors | MIT | the 3D stage (lazy chunk); its meshopt decoder ships inline with the chunk, nothing fetched from a CDN |

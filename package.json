@@ -11,6 +11,7 @@
     "assets:placeholders": "node scripts/placeholders.mjs",
     "assets:images": "node scripts/images.mjs",
     "assets:fonts": "python -P scripts/fonts.py",
+    "assets:giraffe": "uv run scripts/giraffe.py",
     "pour:ice": "node scripts/pour-ice.mjs",
     "pour:stills": "node scripts/pour-stills.mjs"
   },

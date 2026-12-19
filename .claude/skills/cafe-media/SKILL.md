@@ -15,11 +15,11 @@ description: ichi asset rules — where originals and shipped files live, allowe
   - `source-assets/pour/stills/` — the pour's reduced-motion / no-WebGL stills
   - `source-assets/fonts/` — original font files
 - `public/assets/` — shipped, optimized files only:
-  - `products/` · `brand/` · `posters/` · `models/` · `sounds/` · `textures/`
+  - `products/` · `brand/` · `giraffe/` · `posters/` · `models/` · `sounds/` · `textures/`
 - `public/fonts/` — shipped `.woff2` files
 - Names: kebab-case; product files use the exact item slug (e.g. `item-01-480.webp`).
 - Never read prices from a menu PDF's text layer — use `src/data/menu.ts`.
-- Every image but the hero posters is a gray placeholder today (`npm run assets:placeholders` writes the missing ones, never over a real file). Put the real file in its place with the same name, then run `npm run assets:images`.
+- Every image but the hero posters and the giraffe is a gray placeholder today (`npm run assets:placeholders` writes the missing ones, never over a real file). Put the real file in its place with the same name, then run `npm run assets:images`.
 
 ## 2. Allowed sources and licenses
 
@@ -44,8 +44,8 @@ Client-owned files get "client-provided" as the source.
 
 - Use a Node script `scripts/images.mjs` with `sharp` (dev dependency). It reads `source-assets/`, writes `public/assets/`. Never hand-export.
 - Product cut-outs keep transparency: AVIF (quality ~55) + WebP (quality ~75), widths 480 and 960.
-- Budgets: product image at 480 w ≤ 60 KB; hero poster ≤ 150 KB; any other image ≤ 200 KB.
-- Markup: `<picture>` with AVIF then WebP sources, `srcset` + `sizes`, explicit `width` and `height`, `loading="lazy"` and `decoding="async"` — except the hero poster: eager with `fetchpriority="high"`.
+- Budgets: product image at 480 w ≤ 60 KB; hero poster and framed painting ≤ 150 KB; any other image ≤ 200 KB.
+- Markup: `<picture>` with AVIF then WebP sources, `srcset` + `sizes`, explicit `width` and `height`, `loading="lazy"` and `decoding="async"` — except the page's first frame (the framed painting): eager with `fetchpriority="low"`, because the intro covers it.
 - Real `alt` text: the item name for products; describe what the hero image really shows.
 
 ## 5. Video (ffmpeg) — only if a task needs it
@@ -69,6 +69,13 @@ Videos autoplay muted, `playsinline`, with a poster, and lazy-load below the fol
 
 - The pour is real-time 3D and ships **no** video, frames or textures of its own: every texture is drawn in code (the glass's print from the wordmark paths, the words from the display font on a canvas). Its only images are the reduced-motion / no-WebGL stills, captured from the real render.
 - The shipped stills are gray placeholders. Re-capture the stills whenever the look of a beat changes: `scripts/pour-stills-capture.js` (a Playwright function, against the dev server), then `npm run pour:stills` (PNG originals in `source-assets/pour/stills/` → AVIF + WebP in `public/assets/pour/stills/`, ~9–17 KB each).
+
+### The giraffe (scene 0b)
+
+- `npm run assets:giraffe` (`scripts/giraffe.py`, run by `uv`, which fetches numpy, scipy and Pillow by itself; ~2 min) cuts `brand/art/giraffe-painting.jpeg` and `giraffe-no-carrot.png` into layers → `public/assets/giraffe/` and `src/data/giraffe-layers.ts` (their places). Colour keying only, no AI. Never edit the outputs by hand.
+- After any change run `uv run scripts/giraffe.py --check <dir>` and look at the sheets: every layer on maroon and on white, and the recomposed painting beside the original (mean difference ~2/255).
+- All files together ≤ 3 MB (today 1.4 MB; one visitor downloads ~0.3 MB), each ≤ 200 KB.
+- The neck fills the screen, so it is enlarged with sharpened edges; the painting itself is only 1066 × 1600 px. A larger scan makes this shot sharper with no code change beyond the coordinates.
 
 ## 6. 3D models (gltf-transform)
 

@@ -17,6 +17,7 @@ import * as THREE from "three";
 import { HERO_SPLIT_MEDIA } from "@/data/hero-poster";
 import { bootProgress } from "@/lib/boot-progress";
 import { HERO_3D_TASK } from "@/lib/boot-tasks";
+import { GIRAFFE_DOM_MAX_LEVEL } from "@/lib/giraffe-plan";
 import { stage, useStage } from "@/lib/stage";
 
 import { HeroScene } from "./hero/hero-scene";
@@ -61,6 +62,8 @@ const NO_MONITOR = import.meta.env.DEV && new URLSearchParams(window.location.se
 
 /** the pour's 3D: its own chunk, fetched only when the page asks for it */
 const PourScene = lazy(() => import("./pour/pour-scene"));
+/** the giraffe's 3D layers (mid and high tiers) */
+const GiraffeScene = lazy(() => import("./giraffe/giraffe-scene"));
 
 /** renderer options: NeutralToneMapping on both sides (Blender: "Khronos PBR Neutral") */
 const GL_PROPS = {
@@ -147,10 +150,10 @@ function useWarmedUp(on: boolean, ms: number): boolean {
  * re-rendered the whole stage — hero and pour trees — in the dive's first frame: 43–107 ms of React work at 4× CPU,
  * the dive-start stutter.)
  */
-function useAnyOnScreen(a: HTMLElement | null, b: HTMLElement | null): boolean {
+function useAnyOnScreen(a: HTMLElement | null, b: HTMLElement | null, c: HTMLElement | null): boolean {
   const [onScreen, setOnScreen] = useState(false);
   useEffect(() => {
-    const elements = [a, b].filter((e): e is HTMLElement => e !== null);
+    const elements = [a, b, c].filter((e): e is HTMLElement => e !== null);
     if (!elements.length) return;
     const seen = new Map<Element, boolean>();
     const io = new IntersectionObserver(
@@ -162,7 +165,7 @@ function useAnyOnScreen(a: HTMLElement | null, b: HTMLElement | null): boolean {
     );
     for (const e of elements) io.observe(e);
     return () => io.disconnect();
-  }, [a, b]);
+  }, [a, b, c]);
   return onScreen;
 }
 
@@ -179,8 +182,16 @@ function StageCanvas({ quality }: { quality: Quality }) {
     view: document.getElementById("hero-view"),
     box: document.getElementById("hero-model"),
     pour: document.getElementById("pour-view"),
+    giraffe: document.getElementById("giraffe-view"),
   }));
-  const onScreen = useAnyOnScreen(hero.view, hero.pour);
+  // the giraffe in 3D, or (low tiers) as images: decided once, at the tier the page starts on, and kept —
+  // a later step down only lowers the DPR. With the images the canvas sleeps while the giraffe is on screen.
+  const [giraffe3d, setGiraffe3d] = useState(() => quality.level > GIRAFFE_DOM_MAX_LEVEL && !calm);
+  const giraffeView = giraffe3d && !calm ? hero.giraffe : null;
+  useEffect(() => {
+    if (!giraffe3d) stage.setGiraffe("images");
+  }, [giraffe3d]);
+  const onScreen = useAnyOnScreen(hero.view, hero.pour, giraffeView);
   const active = revealed && pageVisible && onScreen;
 
   // PerformanceMonitor samples real frame rates; we move one level at a time.
@@ -272,6 +283,18 @@ function StageCanvas({ quality }: { quality: Quality }) {
         </View>,
         hero.view,
       )}
+      {giraffeView
+        ? createPortal(
+            <View className="stage-view" index={3}>
+              <GiraffeErrorGate onFail={() => setGiraffe3d(false)}>
+                <Suspense fallback={null}>
+                  <GiraffeScene view={giraffeView} phone={quality.phone} />
+                </Suspense>
+              </GiraffeErrorGate>
+            </View>,
+            giraffeView,
+          )
+        : null}
       {hero.pour && pour !== "none" && pour !== "failed" && !calm
         ? createPortal(
             <View className="stage-view" index={2}>
@@ -290,6 +313,21 @@ function StageCanvas({ quality }: { quality: Quality }) {
         : null}
     </>
   );
+}
+
+/** the giraffe's chunk failing: its layers come as images instead */
+class GiraffeErrorGate extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.warn("[stage] the giraffe's 3D failed:", error);
+    this.props.onFail();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
 /** the pour's chunk failing (network, a shader) leaves the hero alone: the pour falls back to its DOM words */

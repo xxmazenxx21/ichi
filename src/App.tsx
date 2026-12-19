@@ -2,6 +2,7 @@ import { MotionConfig } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Footer } from "@/components/sections/footer";
+import { Giraffe } from "@/components/sections/giraffe";
 import { Hero } from "@/components/sections/hero";
 import { Intro } from "@/components/sections/intro";
 import { MenuTeaser } from "@/components/sections/menu-teaser";
@@ -32,7 +33,7 @@ function Page() {
 
   // c · the overlay has left the DOM (and unlocked scrolling on its way out):
   // re-measure scroll scenes, and continue where keyboard and screen-reader
-  // users expect — the hero's heading
+  // users expect — the first scene's heading
   useEffect(() => {
     if (introOpen) return;
     // the 3D starts here, not under the intro: parsing it and compiling its shaders
@@ -41,12 +42,15 @@ function Page() {
     revealHero(); // a no-op after the intro's own hand-off; a safety net if it could not
     ScrollTrigger.refresh();
     const target =
-      document.querySelector<HTMLElement>("main h1[tabindex]") ?? document.querySelector<HTMLElement>("main");
+      document.getElementById("giraffe-heading") ?? document.querySelector<HTMLElement>("main");
     target?.focus({ preventScroll: true });
-    // the hero follows the phone's tilt, except under reduced motion (cafe-motion §10)
-    const hero = document.getElementById("hero");
-    if (!hero || window.matchMedia(media.reduced).matches) return;
-    return askTiltPermission(hero);
+    // the giraffe and the hero follow the phone's tilt, except under reduced motion (cafe-motion §10)
+    if (window.matchMedia(media.reduced).matches) return;
+    const cleanups = ["giraffe", "hero"].flatMap((id) => {
+      const surface = document.getElementById(id);
+      return surface ? [askTiltPermission(surface)] : [];
+    });
+    return () => cleanups.forEach((cleanup) => cleanup());
   }, [introOpen]);
 
   return (
@@ -63,6 +67,7 @@ function Page() {
           skip to the menu
         </a>
         <main tabIndex={-1}>
+          <Giraffe />
           <Hero />
           <Pour introDone={!introOpen} />
           <Story />

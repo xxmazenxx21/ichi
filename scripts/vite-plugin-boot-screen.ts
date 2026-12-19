@@ -7,7 +7,7 @@
 //                                 in src/lib/boot-fonts.ts (none today: see there why)
 //   <!-- boot:critical-css -->  → <style> with src/critical.css, its fonts
 //                                 inlined as data URIs
-//   <!-- boot:hero-poster -->   → <link rel="preload"> for the hero poster (one per layout)
+//   <!-- boot:first-frame -->   → <link rel="preload"> for the framed painting behind the intro
 //   <!-- boot:screen -->        → the boot screen markup (the intro's first frame)
 //   __INTRO_MODE__, __INTRO_SEEN_KEY__ → the values the inline script decides the
 //                                 intro with (motion-tokens.ts, intro-stage.ts)
@@ -22,13 +22,13 @@ import type { IndexHtmlTransformContext, Plugin } from "vite";
 import { bootScreenHtml, INTRO_SEEN_KEY } from "../src/components/sections/intro-stage.ts";
 import { PRELOADED_RING_FONTS } from "../src/lib/boot-fonts.ts";
 import { INTRO_MODE } from "../src/lib/motion-tokens.ts";
-import { HERO_SPLIT_MEDIA, heroPoster, posterSrcSet, type HeroPosterArt } from "../src/data/hero-poster.ts";
+import { framedSizes, framedSrcSet } from "../src/data/giraffe-poster.ts";
 
 const MARKERS = {
   modulepreload: "<!-- boot:modulepreload -->",
   fonts: "<!-- boot:font-preload -->",
   css: "<!-- boot:critical-css -->",
-  poster: "<!-- boot:hero-poster -->",
+  poster: "<!-- boot:first-frame -->",
   screen: "<!-- boot:screen -->",
   introMode: "__INTRO_MODE__",
   introSeenKey: "__INTRO_SEEN_KEY__",
@@ -112,18 +112,12 @@ function inlineFonts(css: string, publicDir: string): string {
 }
 
 /**
- * Preload the AVIF candidates of each art-directed poster, with the
- * <picture>'s own media and sizes, so the browser fetches the one file it will
- * render (and only that one: the media queries exclude each other).
- * Low priority: the poster stays hidden until the intro closes (it is neither the
- * first paint nor the LCP), so it must not compete with the main JS; it is
- * still early enough to be decoded long before that.
+ * Preload the framed painting (the giraffe's first frame, under the intro) with the
+ * <picture>'s own candidates and sizes, so the browser fetches the one file it will render.
+ * Low priority: the intro covers it, so it must not compete with the main JS.
  */
 function posterPreloadTags(): string {
-  const tag = (art: HeroPosterArt, media: string) =>
-    `<link rel="preload" as="image" type="image/avif" fetchpriority="low" media="${media}"` +
-    ` imagesrcset="${posterSrcSet(art, "avif")}" imagesizes="${art.sizes}" />`;
-  return tag(heroPoster.split, HERO_SPLIT_MEDIA) + tag(heroPoster.stack, `not all and ${HERO_SPLIT_MEDIA}`);
+  return `<link rel="preload" as="image" type="image/avif" fetchpriority="low" imagesrcset="${framedSrcSet("avif")}" imagesizes="${framedSizes}" />`;
 }
 
 export function bootScreen(): Plugin {

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { brandLines, site } from "@/data/site";
 import { HEADING_FONT_FAMILY } from "@/lib/boot-fonts";
 import { bootProgress } from "@/lib/boot-progress";
+import { giraffeView, PAINTED_GROUND } from "@/lib/giraffe-plan";
 import { gsap, loadGsapPlugin, useGSAP } from "@/lib/gsap";
 import { useLenis } from "@/lib/lenis-context";
 import { duration, ease } from "@/lib/motion-tokens";
@@ -37,13 +38,13 @@ const introVariant = () => (document.documentElement.dataset.intro ?? "quick") a
  *   2. it turns upright and becomes the 1 (MorphSVG)
  *   3. the 1 goes to its place, and c, h, i follow it in
  *   4. the line fades in, and everything holds for a moment
- *   5. handOff(): the overlay gives way to the hero, then onClose()
+ *   5. handOff(): the maroon turns out to be the giraffe painting's ground, then onClose()
  * That is ~2.4 s from the first paint. It plays by itself and only waits for the
- * hero's first frame (bootProgress: fonts + poster). Any tap, key or scroll jumps
+ * giraffe's first frame (bootProgress: fonts + the framed painting). Any tap, key or scroll jumps
  * to the finished wordmark and hands off at once. How often it plays in full is
  * INTRO_MODE (src/lib/motion-tokens.ts); in between, the wordmark just fades into
- * the hero. Reduced motion gets it still, with the line.
- * After onClose() the page unlocks scrolling and focuses the hero heading (App).
+ * the giraffe. Reduced motion gets it still, with the line.
+ * After onClose() the page unlocks scrolling and focuses the giraffe's heading (App).
  */
 export function Intro({ onClose }: { onClose: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -94,21 +95,25 @@ export function Intro({ onClose }: { onClose: () => void }) {
       if (variant !== "quick") rememberIntro();
 
       let left = false;
+      let handing: gsap.core.Timeline | null = null;
       const leave = () => {
         if (left) return;
         left = true;
-        // the hero's first frame must be in (fonts + poster — never the 3D, which
+        // the giraffe's first frame must be in (fonts + its poster — never the 3D, which
         // crossfades in over the poster later): no fake wait, never more than 3 s
         Promise.race([bootProgress.whenReady(), delay(MAX_WAIT_MS)]).then(
           contextSafe(() => {
             if (!root.isConnected) return;
-            handOff(root).eventCallback("onComplete", () => onCloseRef.current());
+            handing = handOff(root, variant).eventCallback("onComplete", () => onCloseRef.current());
           }),
         );
       };
       intro.eventCallback("onComplete", leave);
 
       const skip = () => {
+        // the pull-back is on: whoever scrolls or taps now gets there faster
+        handing?.timeScale(3.5);
+        if (left) return;
         // jump to the finished wordmark; its onComplete is suppressed, so leave() runs once, here
         intro.progress(1, true).pause();
         leave();
@@ -141,6 +146,7 @@ export function Intro({ onClose }: { onClose: () => void }) {
         window.removeEventListener("pointerdown", onTap);
         window.removeEventListener("click", onTap);
         window.removeEventListener("wheel", skip);
+        giraffeView.reveal = 1;
       };
     },
     { scope: rootRef, dependencies: [started, variant] },
@@ -254,25 +260,35 @@ function playStill(variant: IntroVariant): gsap.core.Timeline {
 }
 
 /**
- * 5 · the hand-off. The overlay is still solid maroon here, with the finished
- * wordmark on it, and the hero is ready underneath (its first frame is loaded).
- * Return the animation that uncovers the hero: when it completes the intro
- * unmounts, scrolling unlocks and the hero takes focus. It must leave nothing behind.
+ * 5 · the hand-off. The overlay is still solid maroon here, with the finished wordmark on
+ * it, and the giraffe's first frame is ready underneath. Returns the animation that
+ * uncovers it: when it completes the intro unmounts and scrolling unlocks.
  *
- * TODO(ichi): giraffe frame reveal — this maroon becomes the painting's ground, and
- * the camera pulls back from it. Replace only the fade below (and keep the fade for
- * reduced motion and returning visitors).
+ * In the full intro the maroon IS the painting: it darkens to the painted ground, which is
+ * what the page behind it shows from very close; the camera then pulls straight back until
+ * the whole painting hangs in its frame (giraffeView.reveal, src/lib/giraffe-plan.ts).
+ * Returning visitors and reduced motion get a plain fade.
  */
-function handOff(root: HTMLElement): gsap.core.Timeline {
-  // the hero is about to be seen: its poster is painted underneath, the 3D may draw
+function handOff(root: HTMLElement, variant: IntroVariant): gsap.core.Timeline {
+  // what is behind is about to be seen: the 3D may draw
   revealHero();
   // The reserved scrollbar gutter (desktop scrollbars) sits outside every fixed
   // element and shows the root's maroon while the intro is up: it turns into the
   // page's background (--sky, painted by <html>) with the fade, so no strip is left
   // standing at the edge.
-  const page = getComputedStyle(document.documentElement).getPropertyValue("--sky");
-  return gsap
-    .timeline({ defaults: { duration: duration.uiSlow, ease: "power1.inOut" } })
-    .to(root, { autoAlpha: 0 }, 0)
-    .to(document.documentElement, { backgroundColor: page }, 0);
+  const html = document.documentElement;
+  const page = getComputedStyle(html).getPropertyValue("--sky");
+  const timeline = gsap.timeline({ defaults: { duration: duration.uiSlow, ease: "power1.inOut" } });
+  if (variant !== "full") return timeline.to(root, { autoAlpha: 0 }, 0).to(html, { backgroundColor: page }, 0);
+  // Close up only from here on, under the still solid overlay. Not earlier: an image that fills
+  // the screen does not count for the LCP, and the line of text seconds later would be it.
+  giraffeView.reveal = 0;
+  return timeline
+    .to(root.querySelector(".intro-main"), { autoAlpha: 0, duration: 0.45 }, 0)
+    .to(root, { backgroundColor: PAINTED_GROUND }, 0.1)
+    .to(root, { autoAlpha: 0, duration: 0.4 }, 0.5)
+    // the gutter goes with the ground, and is the wall by the time the wall shows
+    .to(html, { backgroundColor: PAINTED_GROUND }, 0.1)
+    .to(html, { backgroundColor: page, duration: 0.25 }, 0.95)
+    .fromTo(giraffeView, { reveal: 0 }, { reveal: 1, duration: 1.9, ease: ease.scene, immediateRender: false }, 0.5);
 }

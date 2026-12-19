@@ -7,9 +7,9 @@ import { useSyncExternalStore } from "react";
 //
 //   requestStage()  App calls it when the intro has closed (CLAUDE.md §10);
 //                   App then mounts <StageHost/>, which imports the chunk
-//   revealHero()    the intro calls it as it hands off: the hero is about to be
-//                   seen, so the stage may render. The poster is already painted
-//                   under the intro
+//   revealHero()    the intro calls it as it hands off: the page is about to be
+//                   seen, so the stage may render. The giraffe's poster is already
+//                   painted under the intro
 //   status          the stage chunk reports how far it got; the hero fades its
 //                   poster out once the 3D is "live"
 //   pour            the pour's own 3D (a second View, its own lazy chunk):
@@ -30,7 +30,14 @@ import { useSyncExternalStore } from "react";
 
 export type StageStatus = "idle" | "loading" | "ready" | "live" | "fallback";
 
+/**
+ * What draws the giraffe: the poster (one image) → its 3D ("live"), or its layers as images:
+ * "images" asks for them (low tiers, no WebGL), "dom" once they are on screen.
+ */
+export type GiraffeStatus = "poster" | "images" | "dom" | "live";
+
 export type StageSnapshot = {
+  readonly giraffe: GiraffeStatus;
   readonly requested: boolean;
   readonly revealed: boolean;
   readonly status: StageStatus;
@@ -43,6 +50,7 @@ export type StageSnapshot = {
 export type PourStatus = "none" | "requested" | "live" | "failed";
 
 let snapshot: StageSnapshot = {
+  giraffe: "poster",
   requested: false,
   revealed: false,
   status: "idle",
@@ -54,6 +62,7 @@ const listeners = new Set<() => void>();
 function set(next: Partial<StageSnapshot>) {
   const merged = { ...snapshot, ...next };
   if (
+    merged.giraffe === snapshot.giraffe &&
     merged.requested === snapshot.requested &&
     merged.revealed === snapshot.revealed &&
     merged.status === snapshot.status &&
@@ -78,6 +87,11 @@ export const stage = {
   setStatus(status: StageStatus): void {
     if (snapshot.status === "fallback" && status !== "fallback") return;
     set({ status });
+  },
+  /** chunk side: who draws the giraffe now */
+  setGiraffe(giraffe: GiraffeStatus): void {
+    if (snapshot.status === "fallback" && giraffe === "live") return;
+    set({ giraffe });
   },
   /** chunk side: the pour's 3D drew its first frame (or gave up) */
   setPour(pour: "live" | "failed", words3d = false): void {

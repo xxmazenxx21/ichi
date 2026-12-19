@@ -4,6 +4,7 @@ import { SquiggleArrow } from "@/components/brand/squiggle-arrow";
 import { ProductImage } from "@/components/product-image";
 import { productImages } from "@/data/image-manifest";
 import { formatPrice, getItem } from "@/data/menu";
+import { GIRAFFE_RUN, giraffeView } from "@/lib/giraffe-plan";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { scrub } from "@/lib/motion-tokens";
 import { beatAt, POUR_OVERLAP, POUR_RUN, pourPlan, pourSteps, pourView, type PourBeatId } from "@/lib/pour-plan";
@@ -75,6 +76,9 @@ function PourScrub({ introDone }: { introDone: boolean }) {
       // in idle time. Nothing of the pour is requested before that, so the
       // intro, the poster (LCP) and the hero model keep the whole connection.
       const maybeAsk = () => {
+        // the giraffe comes first: compiling these shaders would drop frames in its scroll
+        const giraffe = document.getElementById("giraffe");
+        if (giraffe && giraffeView.s < GIRAFFE_RUN * 0.93) return;
         if (asked || !introOver) return;
         const { status } = stage.getSnapshot();
         if (status !== "ready" && status !== "live") return;
@@ -87,6 +91,11 @@ function PourScrub({ introDone }: { introDone: boolean }) {
         introOver = done;
         maybeAsk();
       };
+      ScrollTrigger.create({
+        trigger: document.getElementById("giraffe") ?? section,
+        start: "bottom 160%",
+        onEnter: () => gsap.delayedCall(1, maybeAsk),
+      });
       // the visitor is halfway through the hero: now
       const hero = document.getElementById("hero");
       ScrollTrigger.create({

@@ -1,4 +1,5 @@
 import { getTiltPermission, subscribeTiltPermission } from "@/lib/device-tilt";
+import { lookFrom } from "@/lib/look-from";
 
 import { heroMotion } from "./motion";
 
@@ -40,13 +41,13 @@ function set(source: LookSource, x: number, y: number) {
 }
 
 type Options = {
-  /** the hero section: drag surface (CSS gives it touch-action: pan-y) */
-  surface: HTMLElement;
+  /** the giraffe and the hero: drag surfaces (CSS gives them touch-action: pan-y) */
+  surfaces: readonly HTMLElement[];
   /** reduced motion: no tilt-follow (cafe-motion §10) */
   calm: boolean;
 };
 
-export function attachLookInput({ surface, calm }: Options): () => void {
+export function attachLookInput({ surfaces, calm }: Options): () => void {
   const cleanups: Array<() => void> = [];
   const on = <K extends keyof WindowEventMap>(
     target: Window | HTMLElement,
@@ -72,7 +73,7 @@ export function attachLookInput({ surface, calm }: Options): () => void {
         return;
       }
       if (dragging) return;
-      const head = heroMotion.modelScreen;
+      const head = lookFrom.valid ? lookFrom : heroMotion.modelScreen;
       const w = window.innerWidth;
       const h = window.innerHeight;
       const hx = head.valid ? Math.min(w - 1, Math.max(1, head.x)) : w / 2;
@@ -95,15 +96,11 @@ export function attachLookInput({ surface, calm }: Options): () => void {
   cleanups.push(() => document.removeEventListener("mouseout", onLeave));
 
   // ---- drag (touch) ---------------------------------------------------------
-  on(
-    surface,
-    "pointerdown",
-    (event) => {
-      if (event.pointerType !== "touch" || !event.isPrimary) return;
-      dragging = { id: event.pointerId, startX: event.clientX, fromX: look.source === "none" ? 0 : look.x };
-    },
-    { passive: true },
-  );
+  const startDrag = (event: PointerEvent) => {
+    if (event.pointerType !== "touch" || !event.isPrimary) return;
+    dragging = { id: event.pointerId, startX: event.clientX, fromX: look.source === "none" ? 0 : look.x };
+  };
+  for (const surface of surfaces) on(surface, "pointerdown", startDrag, { passive: true });
   const endDrag = (event: PointerEvent) => {
     if (dragging && event.pointerId === dragging.id) dragging = null;
   };

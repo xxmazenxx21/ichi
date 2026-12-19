@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 // Real loading progress for the intro (CLAUDE.md §8, scene 0).
 //
-// It tracks what the hero's first frame needs before the lens may open onto
+// It tracks what the page's first frame needs before the lens may open onto
 // it: the fonts and the hero poster (critical, registered in boot-tasks.ts).
 // Background work registers too, as non-critical — e.g. the 3D stage
 // (src/three/stage.tsx) — so it can be reported and debugged, but it never
@@ -21,7 +21,7 @@ import { useSyncExternalStore } from "react";
 export type BootTaskOptions = {
   /** relative size of the work; default 1 */
   weight?: number;
-  /** part of the hero's first frame: counts for the ring and must finish before the iris; default true */
+  /** part of the page's first frame: counts for the ring and must finish before the iris; default true */
   critical?: boolean;
 };
 

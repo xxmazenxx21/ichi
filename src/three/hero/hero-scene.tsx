@@ -42,7 +42,11 @@ export function HeroScene(props: HeroSceneProps) {
     invalidate();
   }, [calm, split, invalidate]);
 
-  useEffect(() => attachLookInput({ surface: section, calm }), [section, calm]);
+  // one input for everything that looks: the giraffe (the page's first scene) and the hero
+  useEffect(() => {
+    const giraffe = document.getElementById("giraffe");
+    return attachLookInput({ surfaces: giraffe ? [giraffe, section] : [section], calm });
+  }, [section, calm]);
 
   // reduced motion renders on demand: a frame whenever the visitor moves or scrolls
   useEffect(() => {
@@ -98,6 +102,11 @@ export function HeroScene(props: HeroSceneProps) {
 /** mounts once the model is in (same Suspense boundary): reports after the next drawn frame */
 function FirstFrame({ onDrawn }: { onDrawn: () => void }) {
   const invalidate = useThree((s) => s.invalidate);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  // the hero is below the fold and drei skips what is off screen: compile now, not as it scrolls in
+  useEffect(() => void gl.compileAsync(scene, camera).catch(() => undefined), [gl, scene, camera]);
   useEffect(() => {
     let done = false;
     const remove = addAfterEffect(() => {

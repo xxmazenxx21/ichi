@@ -3,24 +3,10 @@ import { useRef } from "react";
 import { Wordmark } from "@/components/brand/wordmark";
 import { HERO_SPLIT_MEDIA, heroPoster, posterSrcSet } from "@/data/hero-poster";
 import { brandLines } from "@/data/site";
-import { bootProgress } from "@/lib/boot-progress";
-import { HERO_POSTER_TASK } from "@/lib/boot-tasks";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { scrub } from "@/lib/motion-tokens";
 import { scrollState } from "@/lib/scroll-state";
 import { useStage } from "@/lib/stage";
-
-/** the intro waits (briefly, honestly) for the poster before it opens onto the hero */
-let posterReported = false;
-function reportPoster(img: HTMLImageElement | null) {
-  if (!img || posterReported) return;
-  posterReported = true;
-  // decoded, so it paints the moment the intro closes
-  img.decode().then(
-    () => bootProgress.done(HERO_POSTER_TASK),
-    () => bootProgress.done(HERO_POSTER_TASK),
-  );
-}
 
 const motionOk = "(prefers-reduced-motion: no-preference)";
 
@@ -136,16 +122,9 @@ export function Hero() {
                   width={fallback.width}
                   height={fallback.height}
                   alt={heroPoster.alt}
-                  loading="eager"
-                  // covered by the intro: preloaded early, but never ahead of the main JS (same priority as the preload)
-                  fetchPriority="low"
+                  // the giraffe comes first: this is below the fold
+                  loading="lazy"
                   decoding="async"
-                  onLoad={(event) => reportPoster(event.currentTarget)}
-                  onError={() => bootProgress.done(HERO_POSTER_TASK)}
-                  // already in the memory cache (preloaded): load may have fired before React listened
-                  ref={(img) => {
-                    if (img?.complete) reportPoster(img);
-                  }}
                 />
               </picture>
             </div>

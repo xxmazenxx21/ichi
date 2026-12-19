@@ -18,7 +18,7 @@ export const INTRO_VIEWBOX = WORDMARK_VIEWBOX;
  * the first paint and writes it to <html data-intro>; critical.css and the React
  * intro both read it there, so the boot screen and React always agree.
  *   full   the stroke, the 1, the wordmark, the line
- *   quick  seen already (INTRO_MODE "first-visit" and "daily"): the wordmark, which fades into the hero
+ *   quick  seen already (INTRO_MODE "first-visit" and "daily"): the wordmark, which fades into the giraffe
  *   calm   reduced motion, in place of "full": the wordmark and the line, still, then a fade
  */
 export type IntroVariant = "full" | "quick" | "calm";

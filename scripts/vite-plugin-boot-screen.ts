@@ -1,6 +1,6 @@
 // Vite plugin: the static boot screen (CLAUDE.md §10 — first paint needs no JS).
 //
-// Fills five markers in index.html, in dev and in the build:
+// Fills the markers in index.html, in dev and in the build:
 //   <!-- boot:modulepreload --> → <link rel="modulepreload"> for the intro's lazy
 //                                 GSAP plugin chunks (build only: hashed names)
 //   <!-- boot:font-preload -->  → <link rel="preload" as="font"> for the ring fonts listed
@@ -9,6 +9,8 @@
 //                                 inlined as data URIs
 //   <!-- boot:hero-poster -->   → <link rel="preload"> for the hero poster (one per layout)
 //   <!-- boot:screen -->        → the boot screen markup (the intro's first frame)
+//   __INTRO_MODE__, __INTRO_SEEN_KEY__ → the values the inline script decides the
+//                                 intro with (motion-tokens.ts, intro-stage.ts)
 //
 // The markup comes from src/components/sections/intro-stage.ts — the same
 // module the React intro renders — so boot screen and intro cannot drift.
@@ -17,8 +19,9 @@ import fs from "node:fs";
 import path from "node:path";
 import type { IndexHtmlTransformContext, Plugin } from "vite";
 
-import { bootScreenHtml } from "../src/components/sections/intro-stage.ts";
+import { bootScreenHtml, INTRO_SEEN_KEY } from "../src/components/sections/intro-stage.ts";
 import { PRELOADED_RING_FONTS } from "../src/lib/boot-fonts.ts";
+import { INTRO_MODE } from "../src/lib/motion-tokens.ts";
 import { HERO_SPLIT_MEDIA, heroPoster, posterSrcSet, type HeroPosterArt } from "../src/data/hero-poster.ts";
 
 const MARKERS = {
@@ -27,6 +30,8 @@ const MARKERS = {
   css: "<!-- boot:critical-css -->",
   poster: "<!-- boot:hero-poster -->",
   screen: "<!-- boot:screen -->",
+  introMode: "__INTRO_MODE__",
+  introSeenKey: "__INTRO_SEEN_KEY__",
 } as const;
 
 /** whitespace and comments only — never touches values (calc() keeps its spaces) */
@@ -158,7 +163,9 @@ export function bootScreen(): Plugin {
           .replace(MARKERS.fonts, () => fontPreloadTags(ctx, indexCssFile, base))
           .replace(MARKERS.css, () => `<style>${css}</style>`)
           .replace(MARKERS.poster, () => posterPreloadTags())
-          .replace(MARKERS.screen, () => bootScreenHtml());
+          .replace(MARKERS.screen, () => bootScreenHtml())
+          .replace(MARKERS.introMode, () => INTRO_MODE)
+          .replace(MARKERS.introSeenKey, () => INTRO_SEEN_KEY);
       },
     },
   };

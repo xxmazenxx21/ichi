@@ -8,7 +8,7 @@ import { useLenis } from "@/lib/lenis-context";
 import { duration, ease } from "@/lib/motion-tokens";
 import { startSoundIfChosen } from "@/lib/sound";
 import { revealHero } from "@/lib/stage";
-import { ART_CENTER, INTRO_SEEN_KEY, INTRO_VIEWBOX, introArtInner, ONE_HOME, type IntroMode } from "./intro-stage";
+import { ART_CENTER, INTRO_SEEN_KEY, INTRO_VIEWBOX, introArtInner, ONE_HOME, type IntroVariant } from "./intro-stage";
 
 const ART_MARKUP = { __html: introArtInner() };
 /** after the choreography, never hold the visitor longer than this for the hero's assets */
@@ -25,7 +25,7 @@ const MODIFIERS = new Set(["Shift", "Control", "Alt", "AltGraph", "Meta", "CapsL
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** decided before the first paint by the inline script in index.html */
-const introMode = () => (document.documentElement.dataset.intro ?? "quick") as IntroMode;
+const introVariant = () => (document.documentElement.dataset.intro ?? "quick") as IntroVariant;
 
 /**
  * 0 · intro (CLAUDE.md §8).
@@ -40,13 +40,14 @@ const introMode = () => (document.documentElement.dataset.intro ?? "quick") as I
  *   5. handOff(): the overlay gives way to the hero, then onClose()
  * That is ~2.4 s from the first paint. It plays by itself and only waits for the
  * hero's first frame (bootProgress: fonts + poster). Any tap, key or scroll jumps
- * to the finished wordmark and hands off at once. Returning visitors get the
- * wordmark fading into the hero; reduced motion gets it still, with the line.
+ * to the finished wordmark and hands off at once. How often it plays in full is
+ * INTRO_MODE (src/lib/motion-tokens.ts); in between, the wordmark just fades into
+ * the hero. Reduced motion gets it still, with the line.
  * After onClose() the page unlocks scrolling and focuses the hero heading (App).
  */
 export function Intro({ onClose }: { onClose: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [mode] = useState(introMode);
+  const [variant] = useState(introVariant);
   const [started, setStarted] = useState(false);
   const onCloseRef = useRef(onClose);
 
@@ -69,7 +70,7 @@ export function Intro({ onClose }: { onClose: () => void }) {
       delay(FONT_TIMEOUT_MS),
     ]);
     const needs: Promise<unknown>[] = [font];
-    if (mode === "full") {
+    if (variant === "full") {
       // a failed plugin is not fatal: playFull crossfades then
       needs.push(Promise.race([loadGsapPlugin("MorphSVGPlugin").catch(() => undefined), delay(PLUGIN_TIMEOUT_MS)]));
       needs.push(Promise.race([strokeDrawn(), delay(DRAW_TIMEOUT_MS)]));
@@ -80,17 +81,17 @@ export function Intro({ onClose }: { onClose: () => void }) {
     return () => {
       cancelled = true;
     };
-  }, [mode]);
+  }, [variant]);
 
   useGSAP(
     (_context, contextSafe) => {
       const root = rootRef.current;
       if (!started || !root || !contextSafe) return;
 
-      const intro = mode === "full" ? playFull(root) : playStill(mode);
+      const intro = variant === "full" ? playFull(root) : playStill(variant);
       // React's first frame now matches the boot screen exactly: hand over
       takeOverBootScreen();
-      if (mode !== "quick") rememberIntro();
+      if (variant !== "quick") rememberIntro();
 
       let left = false;
       const leave = () => {
@@ -142,7 +143,7 @@ export function Intro({ onClose }: { onClose: () => void }) {
         window.removeEventListener("wheel", skip);
       };
     },
-    { scope: rootRef, dependencies: [started, mode] },
+    { scope: rootRef, dependencies: [started, variant] },
   );
 
   return (
@@ -195,12 +196,12 @@ function takeOverBootScreen() {
   window.scrollTo(0, 0);
 }
 
-/** the next visit gets the quick intro (index.html reads this before the first paint) */
+/** when it was seen: INTRO_MODE "first-visit" and "daily" decide the next visit from it (index.html) */
 function rememberIntro() {
   try {
-    localStorage.setItem(INTRO_SEEN_KEY, "1");
+    localStorage.setItem(INTRO_SEEN_KEY, String(Date.now()));
   } catch {
-    // storage is blocked: every visit is a first visit
+    // storage is blocked: every visit gets the full intro
   }
 }
 
@@ -247,9 +248,9 @@ function playFull(root: HTMLElement): gsap.core.Timeline {
   );
 }
 
-/** nothing moves: the first reduced-motion visit has time to read the line; a returning visitor does not wait */
-function playStill(mode: "quick" | "calm" | "full"): gsap.core.Timeline {
-  return gsap.timeline({ paused: true }).to({}, { duration: mode === "calm" ? 1.2 : 0.05 });
+/** nothing moves: reduced motion has time to read the line; a returning visitor does not wait */
+function playStill(variant: IntroVariant): gsap.core.Timeline {
+  return gsap.timeline({ paused: true }).to({}, { duration: variant === "calm" ? 1.2 : 0.05 });
 }
 
 /**

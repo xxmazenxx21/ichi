@@ -16,18 +16,23 @@
       // - .js turns the boot screen into the intro overlay; without JS it stays
       //   a small static page (see src/critical.css), so nobody is trapped
       // - .intro-lock locks scrolling until the intro closes
-      // - data-intro is how the intro plays (IntroMode in intro-stage.ts): full on
-      //   the first visit, quick afterwards, calm with reduced motion. The key is
-      //   INTRO_SEEN_KEY there
+      // - data-intro is how the intro plays (IntroVariant in intro-stage.ts): full,
+      //   quick if it was seen already, calm with reduced motion. How often it is
+      //   full is INTRO_MODE in src/lib/motion-tokens.ts: the boot-screen plugin
+      //   fills in the two __…__ values below
       // - a tap, key or scroll before the app is here is remembered (data-intro-skip)
       // - every fresh load starts at the top
       // - if the app never takes over (bundle failed, crashed, or 15 s passed),
       //   fall back to the static page
       (function () {
         var root = document.documentElement;
+        var introMode = "__INTRO_MODE__";
         var seen = false;
         try {
-          seen = !!localStorage.getItem("ichi:intro-seen");
+          // the time it was last seen, in ms ("1" from an earlier version counts as long ago)
+          var seenAt = localStorage.getItem("__INTRO_SEEN_KEY__");
+          if (introMode === "first-visit") seen = !!seenAt;
+          if (introMode === "daily") seen = !!seenAt && Math.abs(Date.now() - Number(seenAt)) < 864e5;
         } catch (e) {}
         root.dataset.intro = seen ? "quick" : matchMedia("(prefers-reduced-motion: reduce)").matches ? "calm" : "full";
         root.className = "js intro-lock";

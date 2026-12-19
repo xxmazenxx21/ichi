@@ -14,16 +14,16 @@ import { address, brandLines, fullMenuUrl, linksUrl, mapsUrl, openingHours, site
 export const INTRO_VIEWBOX = WORDMARK_VIEWBOX;
 
 /**
- * How this visit's intro plays. The inline script in index.html decides it before
+ * How this visit's intro plays; INTRO_MODE (src/lib/motion-tokens.ts) says how often it is "full". The inline script in index.html decides it before
  * the first paint and writes it to <html data-intro>; critical.css and the React
  * intro both read it there, so the boot screen and React always agree.
- *   full   first visit: the stroke, the 1, the wordmark, the line
- *   quick  seen before: the wordmark, which fades into the hero
- *   calm   first visit with reduced motion: the wordmark and the line, still, then a fade
+ *   full   the stroke, the 1, the wordmark, the line
+ *   quick  seen already (INTRO_MODE "first-visit" and "daily"): the wordmark, which fades into the hero
+ *   calm   reduced motion, in place of "full": the wordmark and the line, still, then a fade
  */
-export type IntroMode = "full" | "quick" | "calm";
+export type IntroVariant = "full" | "quick" | "calm";
 
-/** localStorage: set once the full (or calm) intro has started (index.html reads the same key) */
+/** localStorage: when the full (or calm) intro last started, in ms (index.html reads it). Written in every INTRO_MODE */
 export const INTRO_SEEN_KEY = "ichi:intro-seen";
 
 /**

@@ -104,7 +104,8 @@ Glass on mid/high is the pour's shared refraction buffer (one half-size pass of 
 ## 9. Scene notes
 
 - **Intro:** 一 → 1 → ichi, then the line, then the hand-off; one motion at a time, no bounce, ~2.4 s (`intro.tsx`, markup in `intro-stage.ts`).
-  - `<html data-intro>` is decided before the first paint by the inline script in `index.html`: `full` (first visit), `quick` (seen before), `calm` (reduced motion). CSS and React both read it there.
+  - `<html data-intro>` is decided before the first paint by the inline script in `index.html`: `full`, `quick` (seen already: the wordmark fades into the hero, 0.5 s) or `calm` (reduced motion, in place of `full`). CSS and React both read it there.
+  - How often it is `full`: `INTRO_MODE` in `src/lib/motion-tokens.ts`, a one-line switch the boot-screen plugin writes into that script. `always` (current, for client demos) ignores what was seen; `first-visit` plays it once; `daily` plays it again after 24 h. The time it was last seen is stored in every mode (`INTRO_SEEN_KEY`); with storage blocked it always plays. Skip and reduced motion work the same in all three.
   - The stroke's draw-in is CSS on the boot screen, so it runs with no JavaScript. React takes over once it is drawn, MorphSVG (modulepreloaded) and the display font are in; until then the stroke simply rests. If MorphSVG fails, the 1 crossfades in over the upright stroke.
   - It waits for the hero's **first frame** only: fonts + the hero poster (critical tasks in `src/lib/boot-progress.ts`), capped at 3 s. Never the 3D, which is requested when the intro has closed and crossfades in over the matching poster when it is live.
   - Skip: pointer down, any key (not a modifier alone) or a wheel jumps to the finished wordmark and hands off at once; input on the boot screen, before the app is here, counts too. Focus goes to the hero `h1` afterwards.

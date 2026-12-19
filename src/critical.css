@@ -12,9 +12,9 @@
                   a small static page (wordmark lit, links shown), never a trap
      .js          the boot screen / intro is a fixed overlay above the page
      .intro-lock  scrolling is locked while the intro is open
-   and data-intro on <html>, set by the same script (intro-stage.ts: IntroMode):
-     full         first visit: opens on the stroke, the wordmark comes later
-     quick        seen before: the wordmark
+   and data-intro on <html>, set by the same script (intro-stage.ts: IntroVariant):
+     full         opens on the stroke, the wordmark comes later
+     quick        seen already (INTRO_MODE in motion-tokens.ts): the wordmark
      calm         reduced motion: the wordmark and the line
    ========================================================================== */
 

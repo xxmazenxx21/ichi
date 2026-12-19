@@ -1,6 +1,19 @@
 // Timing tokens shared by GSAP, Motion and CSS (cafe-motion §4).
 // Slow, smooth, eased — nothing hurries.
 
+export type IntroMode = "always" | "first-visit" | "daily";
+
+/**
+ * How often the full intro plays. Change this one line to switch:
+ *   "always"       every visit and every refresh (client demos)
+ *   "first-visit"  once; then the wordmark just fades into the hero (0.5 s)
+ *   "daily"        again when it was last seen 24 hours ago or more
+ * Skipping works in every mode, and reduced motion always gets the still version.
+ * scripts/vite-plugin-boot-screen.ts writes it into index.html, where it is read
+ * before the first paint: keep this file free of imports.
+ */
+export const INTRO_MODE: IntroMode = "always";
+
 /** seconds */
 export const duration = {
   micro: 0.2,

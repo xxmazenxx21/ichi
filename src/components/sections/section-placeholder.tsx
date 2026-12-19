@@ -2,48 +2,39 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/utils";
 
-export type SectionTone = "day" | "navy" | "night";
+export type SectionTone = "day" | "maroon" | "night";
 
 type SectionPlaceholderProps = {
   id: string;
-  /** the scene's working name from the storyboard (CLAUDE.md §8) */
+  /** the scene's short name, in the brand's brackets: "(menu)". Decorative, on the inline-start edge */
   name: string;
+  title: ReactNode;
+  /** one or two short lines under the title */
+  copy: ReactNode;
   tone?: SectionTone;
-  /** false when the section's real heading lives in children (e.g. the hero's h1 wordmark) */
-  nameIsHeading?: boolean;
-  /** extra visual-check content; still clearly not the real scene */
   children?: ReactNode;
   className?: string;
 };
 
 const toneClass: Record<SectionTone, string> = {
   day: "bg-background text-foreground",
-  navy: "bg-navy text-cream",
+  maroon: "bg-maroon text-cream",
   night: "dark bg-background text-foreground",
 };
 
 /**
- * A full-viewport stand-in for a scene that is not built yet.
- * It must read as a placeholder at a glance — never as real content.
- * The name repeats vertically on the inline-start edge.
+ * A plain full-viewport layout for a scene that is not built yet (CLAUDE.md §8).
+ * The copy and the colours are ichi's; the layout is a stand-in.
  */
-export function SectionPlaceholder({
-  id,
-  name,
-  tone = "day",
-  nameIsHeading = true,
-  children,
-  className,
-}: SectionPlaceholderProps) {
+export function SectionPlaceholder({ id, name, title, copy, tone = "day", children, className }: SectionPlaceholderProps) {
   const headingId = `${id}-heading`;
-  const Name = nameIsHeading ? "h2" : "p";
   return (
     <section
       id={id}
       aria-labelledby={headingId}
       data-placeholder
       className={cx(
-        "relative isolate flex min-h-svh flex-col justify-center gap-8 py-16 ps-16 pe-6 sm:ps-24 sm:pe-12",
+        "relative isolate flex min-h-svh flex-col justify-center gap-12 py-16 ps-16 pe-6 sm:ps-24 sm:pe-12",
         toneClass[tone],
         className,
       )}
@@ -54,21 +45,20 @@ export function SectionPlaceholder({
         aria-hidden
         className="absolute inset-y-0 start-3 flex items-center opacity-25 select-none sm:start-6"
       >
-        <span className="writing-vertical rotate-180 font-display text-2xl sm:text-4xl">
-          {name}
-        </span>
+        <span className="writing-vertical rotate-180 font-display text-2xl sm:text-4xl">{name}</span>
       </span>
 
-      <div className="flex flex-col items-start gap-3">
-        <Name id={headingId} className="font-display text-5xl leading-none sm:text-7xl">
-          {name}
-        </Name>
-        <p className="rounded-full border border-dashed border-current px-3 py-1 text-sm">
-          Section subtitle placeholder
-        </p>
-        <p className="max-w-prose">
-          Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.
-        </p>
+      <div className="flex flex-col items-start gap-6">
+        <h2
+          id={headingId}
+          className={cx(
+            "max-w-[14em] font-display text-4xl leading-[1.02] tracking-tight text-balance sm:text-7xl",
+            tone === "day" && "text-maroon",
+          )}
+        >
+          {title}
+        </h2>
+        <p className="max-w-[34ch] text-lg leading-relaxed text-pretty sm:text-xl">{copy}</p>
       </div>
 
       {children}

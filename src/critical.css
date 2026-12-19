@@ -14,11 +14,18 @@
      .intro-lock  scrolling is locked while the intro is open
    ========================================================================== */
 
-/* TODO(ichi): the display face goes here (not in index.css) once it is chosen:
-   scripts/vite-plugin-boot-screen.ts turns every url("/fonts/….woff2") in this
-   file into a data URI, so the boot screen and the intro line paint in it from
-   the first frame — no request, no wait, no swap. Keep only tiny faces here.
-   Until then everything uses system fonts. */
+/* The display face lives here, not in index.css: scripts/vite-plugin-boot-screen.ts
+   turns every url("/fonts/….woff2") in this file into a data URI, so the boot
+   screen and the intro line paint in it from the first frame — no request, no
+   wait, no swap. Keep only tiny faces here (this one is 13 KB). */
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/manrope-800.woff2") format("woff2");
+  font-weight: 800;
+  /* block, not swap: the bytes are already here. With swap the boot line paints once in
+     the fallback, and the React line then counts as a new, larger LCP seconds later. */
+  font-display: block;
+}
 
 /* ---- scroll lock (native). Lenis is locked separately by the intro.
    The reserved gutter keeps the page from shifting when the scrollbar returns;
@@ -26,7 +33,7 @@
 html.intro-lock {
   overflow: hidden;
   scrollbar-gutter: stable;
-  background-color: #3a3a3a;
+  background-color: #8e3f30;
 }
 
 html.intro-lock body {
@@ -36,11 +43,12 @@ html.intro-lock body {
 /* ---- the intro / boot screen ------------------------------------------- */
 
 .intro {
-  --intro-navy: #3a3a3a;
-  --intro-cream: #f7f7f7;
-  --intro-night: #1c1c1c;
+  --intro-maroon: #8e3f30;
+  --intro-white: #ffffff;
+  --intro-mustard: #e3a53a;
+  --intro-ink: #2a1410;
   /* the wordmark and the line before they light up */
-  --intro-unlit: #636363;
+  --intro-unlit: #b4705f;
   --intro-ease: cubic-bezier(0.215, 0.61, 0.355, 1);
 
   box-sizing: border-box;
@@ -50,8 +58,8 @@ html.intro-lock body {
   min-block-size: 100svh;
   padding-block: max(3.75rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-bottom));
   padding-inline: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
-  background-color: var(--intro-navy);
-  color: var(--intro-cream);
+  background-color: var(--intro-maroon);
+  color: var(--intro-white);
   font-family: ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -94,22 +102,26 @@ html.intro-lock body {
   inline-size: 100%;
 }
 
-/* the wordmark. Height follows the viewBox (400 × 76 ≈ 5.26) */
+/* the wordmark. Height follows the viewBox (240 × 100 = 2.4) */
 .intro-art {
   display: block;
-  inline-size: min(78%, 36rem, (100svh - 19rem) * 2.9);
+  inline-size: min(62%, 24rem, (100svh - 19rem) * 1.5);
   block-size: auto;
   overflow: visible;
 }
 
 .intro-line {
   margin: 0;
-  max-inline-size: 11.5em;
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: clamp(2rem, 1.35rem + 2.5vw, 3.5rem);
-  font-weight: 400;
+  max-inline-size: 14em;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1.375rem, 0.95rem + 2vw, 2.5rem);
+  font-weight: 800;
   font-synthesis: none;
-  line-height: 1.04;
+  /* brackets that line up with the capitals: (COFFEE) */
+  font-feature-settings: "case";
+  letter-spacing: -0.02em;
+  word-spacing: 0.08em;
+  line-height: 1.08;
   text-align: center;
   text-wrap: balance;
   color: var(--intro-unlit);
@@ -143,12 +155,6 @@ html.intro-lock body {
 
 }
 
-@media (min-width: 64rem) {
-  .intro-line {
-    max-inline-size: 20em;
-  }
-}
-
 /* phones held sideways: less air, so the wordmark keeps its size */
 @media (max-height: 30rem) {
   .intro {
@@ -160,12 +166,12 @@ html.intro-lock body {
   }
 
   .intro-art {
-    inline-size: min(78%, 36rem, (100svh - 12.5rem) * 2.9);
+    inline-size: min(62%, 24rem, (100svh - 12.5rem) * 1.5);
   }
 
   .intro-line {
-    max-inline-size: 20em;
-    font-size: 1.75rem;
+    max-inline-size: 26em;
+    font-size: 1.375rem;
   }
 
   .intro-cta {
@@ -192,11 +198,12 @@ html.intro-lock body {
   padding: 0 2rem;
   border: 0;
   border-radius: 999px;
-  background-color: var(--intro-cream);
-  color: var(--intro-navy);
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 2.125rem;
-  font-weight: 400;
+  background-color: var(--intro-mustard);
+  color: var(--intro-ink);
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1;
   cursor: pointer;
   visibility: hidden;
@@ -213,12 +220,12 @@ html.intro-lock body {
 @media (min-width: 48rem) and (min-height: 36rem) {
   .intro-enter {
     inline-size: 20rem;
-    font-size: 2.5rem;
+    font-size: 2rem;
   }
 }
 
 .intro-enter:hover {
-  background-color: #ebebeb;
+  background-color: #d3942b;
 }
 
 .intro-enter:active {
@@ -226,7 +233,7 @@ html.intro-lock body {
 }
 
 .intro-enter:focus-visible {
-  outline: 3px solid var(--intro-cream);
+  outline: 3px solid var(--intro-white);
   outline-offset: 4px;
 }
 
@@ -234,8 +241,8 @@ html.intro-lock body {
    real progress; it fills once everything is in */
 .intro-enter[data-ready="false"] {
   background-color: transparent;
-  color: var(--intro-cream);
-  box-shadow: inset 0 0 0 2px rgb(247 247 247 / 0.22);
+  color: var(--intro-white);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.28);
 }
 
 .intro-enter-ring {
@@ -255,7 +262,7 @@ html.intro-lock body {
 
 .intro-enter-ring rect {
   fill: none;
-  stroke: var(--intro-cream);
+  stroke: var(--intro-mustard);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-dasharray: var(--intro-progress, 0) 1;
@@ -264,8 +271,6 @@ html.intro-lock body {
 
 .intro-enter-label {
   position: relative;
-  /* optical centring: the face sits high on its line */
-  translate: 0 0.04em;
 }
 
 /* ---- no JavaScript, or the app could not load: a plain readable page ---- */
@@ -275,11 +280,11 @@ html.intro-lock body {
 }
 
 .no-js .intro-art .wordmark-letter {
-  fill: var(--intro-cream);
+  fill: var(--intro-white);
 }
 
 .no-js .intro-line {
-  color: var(--intro-cream);
+  color: var(--intro-white);
 }
 
 .no-js .intro-cta {
@@ -312,7 +317,7 @@ html.intro-lock body {
   display: inline-flex;
   align-items: center;
   min-block-size: 2.75rem;
-  color: var(--intro-cream);
+  color: var(--intro-white);
   /* preflight inherits text-decoration: put the link cue back */
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -320,7 +325,7 @@ html.intro-lock body {
 }
 
 .no-js .boot-fallback a:focus-visible {
-  outline: 3px solid var(--intro-cream);
+  outline: 3px solid var(--intro-white);
   outline-offset: 4px;
   border-radius: 2px;
 }

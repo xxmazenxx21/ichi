@@ -6,49 +6,67 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ----------------------------------------------------------------------------
-   fonts — system fonts for now.
-   TODO(ichi): put the originals in source-assets/fonts, build the web fonts with
-   scripts/fonts.py (npm run assets:fonts), declare the @font-face rules here
-   (the boot screen's display face goes in src/critical.css, where it is inlined)
-   and name the families in the --font-* tokens and in src/lib/boot-fonts.ts.
+   fonts — built by scripts/fonts.py from source-assets/fonts (all OFL).
+   The display face, Manrope 800, is declared in src/critical.css, where the
+   boot-screen plugin inlines it.
    -------------------------------------------------------------------------- */
 
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
 /* ----------------------------------------------------------------------------
-   brand tokens — utilities: bg-navy, text-cream, bg-tint-matcha, font-display …
+   brand tokens — utilities: bg-maroon, text-cream, bg-tint-matcha, font-display …
+   Values from brand/brand.md §1 (sampled from photos: confirm with the café's
+   print files). Contrast, WCAG AA, 4.5 for text:
+     ink on cream 15.3 · maroon on cream 6.3 · cream on maroon 6.3 ·
+     cream on night 9.2 · ink on mustard 8.0 · mustard on night 4.8
+   Never text: mustard on cream (1.9), mustard on maroon (3.3, shapes only).
    -------------------------------------------------------------------------- */
 
 @theme {
-  /* TODO(ichi): a neutral gray ramp under the original token names (CLAUDE.md §5).
-     Set the real palette here from brand/brand.md; keep the pairs at WCAG AA. */
-  --color-navy: #3a3a3a; /* primary */
-  --color-deep-blue: #2b2b2b; /* primary, darker */
-  --color-cream: #f7f7f7;
+  --color-maroon: #8e3f30; /* primary */
+  --color-maroon-deep: #6e2a16; /* primary, darker: dark sections, hover */
+  --color-mustard: #e3a53a; /* the wave; calls to action, always with ink on it */
+  --color-cream: #f6efe6; /* the page */
+  --color-white: #ffffff; /* the wordmark on maroon */
+  --color-ink: #2a1410; /* body text */
 
-  /* tints and shades of the three */
-  --color-cream-deep: #ebebeb; /* quiet surfaces */
-  --color-navy-soft: #e5e5e5; /* light wash */
-  --color-navy-muted: #636363; /* secondary text on cream */
-  --color-navy-line: #d0d0d0; /* hairlines on cream (decorative, not text) */
-  --color-night: #1c1c1c; /* where the sky ends */
-  --color-night-raised: #2e2e2e; /* surfaces at night */
-  --color-night-muted: #b8b8b8; /* secondary text at night */
+  /* tints and shades of them */
+  --color-cream-deep: #ede1d1; /* quiet surfaces */
+  --color-maroon-soft: #f0ddd3; /* light wash */
+  --color-maroon-muted: #7a5548; /* secondary text on cream */
+  --color-maroon-line: #dcc9b8; /* hairlines on cream (decorative, not text) */
+  --color-night: #6e2a16; /* where the sky ends */
+  --color-night-raised: #833a24; /* surfaces at night */
+  --color-night-muted: #e6c9ba; /* secondary text at night */
 
   /* per-item scene tints: each has its own ink so text on it stays AA */
-  --color-tint-matcha: #b0b0b0;
-  --color-tint-matcha-ink: #1c1c1c;
-  --color-tint-rose: #dcdcdc;
-  --color-tint-rose-ink: #3a3a3a;
-  --color-tint-mango: #c8c8c8;
-  --color-tint-mango-ink: #3a3a3a;
-  --color-tint-citric: #6b6b6b;
-  --color-tint-citric-ink: #f7f7f7;
-  /* the pour's drink */
+  --color-tint-matcha: #a9b86a;
+  --color-tint-matcha-ink: #2a1410;
+  --color-tint-rose: #e9b8ae;
+  --color-tint-rose-ink: #2a1410;
+  --color-tint-mustard: #e3a53a;
+  --color-tint-mustard-ink: #2a1410;
+  --color-tint-travertine: #e4af90;
+  --color-tint-travertine-ink: #2a1410;
+  /* the pour's drink: still neutral, like the pour itself (.pour below) */
   --color-tint-latte: #6e6e6e;
   --color-tint-latte-ink: #f7f7f7;
 
-  --font-display: ui-sans-serif, system-ui, sans-serif;
-  --font-menu: ui-serif, Georgia, serif;
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-menu: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
   --ease-ui: cubic-bezier(0.215, 0.61, 0.355, 1); /* ≈ power3.out */
   --ease-scene: cubic-bezier(0.455, 0.03, 0.515, 0.955); /* ≈ power2.inOut */
@@ -59,13 +77,13 @@
 @property --sky {
   syntax: "<color>";
   inherits: true;
-  initial-value: #f7f7f7;
+  initial-value: #f6efe6;
 }
 
 @property --sky-ink {
   syntax: "<color>";
   inherits: true;
-  initial-value: #3a3a3a;
+  initial-value: #2a1410;
 }
 
 /* ----------------------------------------------------------------------------
@@ -119,40 +137,40 @@
 /* day: light paper, dark ink */
 :root {
   --sky: var(--color-cream);
-  --sky-ink: var(--color-navy);
+  --sky-ink: var(--color-ink);
 
   --background: var(--color-cream);
-  --foreground: var(--color-navy);
+  --foreground: var(--color-ink);
   --card: var(--color-cream);
-  --card-foreground: var(--color-navy);
+  --card-foreground: var(--color-ink);
   --popover: var(--color-cream);
-  --popover-foreground: var(--color-navy);
-  --primary: var(--color-navy);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-maroon);
   --primary-foreground: var(--color-cream);
   --secondary: var(--color-cream-deep);
-  --secondary-foreground: var(--color-navy);
+  --secondary-foreground: var(--color-ink);
   --muted: var(--color-cream-deep);
-  --muted-foreground: var(--color-navy-muted);
-  --accent: var(--color-navy-soft);
-  --accent-foreground: var(--color-navy);
+  --muted-foreground: var(--color-maroon-muted);
+  --accent: var(--color-maroon-soft);
+  --accent-foreground: var(--color-ink);
   --destructive: oklch(0.577 0.245 27.325); /* functional only, never decorative */
-  --border: var(--color-navy-line);
-  --input: var(--color-navy-line);
-  --ring: var(--color-navy);
-  --chart-1: var(--color-navy);
-  --chart-2: var(--color-deep-blue);
-  --chart-3: var(--color-navy-muted);
-  --chart-4: var(--color-navy-line);
+  --border: var(--color-maroon-line);
+  --input: var(--color-maroon-line);
+  --ring: var(--color-maroon);
+  --chart-1: var(--color-maroon);
+  --chart-2: var(--color-maroon-deep);
+  --chart-3: var(--color-maroon-muted);
+  --chart-4: var(--color-maroon-line);
   --chart-5: var(--color-cream-deep);
   --radius: 0.875rem;
   --sidebar: var(--color-cream);
-  --sidebar-foreground: var(--color-navy);
-  --sidebar-primary: var(--color-navy);
+  --sidebar-foreground: var(--color-ink);
+  --sidebar-primary: var(--color-maroon);
   --sidebar-primary-foreground: var(--color-cream);
-  --sidebar-accent: var(--color-navy-soft);
-  --sidebar-accent-foreground: var(--color-navy);
-  --sidebar-border: var(--color-navy-line);
-  --sidebar-ring: var(--color-navy);
+  --sidebar-accent: var(--color-maroon-soft);
+  --sidebar-accent-foreground: var(--color-ink);
+  --sidebar-border: var(--color-maroon-line);
+  --sidebar-ring: var(--color-maroon);
 }
 
 /* night: put .dark on a section that sits on the night sky
@@ -165,7 +183,7 @@
   --popover: var(--color-night-raised);
   --popover-foreground: var(--color-cream);
   --primary: var(--color-cream);
-  --primary-foreground: var(--color-navy);
+  --primary-foreground: var(--color-maroon);
   --secondary: var(--color-night-raised);
   --secondary-foreground: var(--color-cream);
   --muted: var(--color-night-raised);
@@ -173,16 +191,16 @@
   --accent: var(--color-night-raised);
   --accent-foreground: var(--color-cream);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: rgb(247 247 247 / 0.14);
-  --input: rgb(247 247 247 / 0.2);
+  --border: rgb(246 239 230 / 0.14);
+  --input: rgb(246 239 230 / 0.2);
   --ring: var(--color-cream);
   --sidebar: var(--color-night);
   --sidebar-foreground: var(--color-cream);
   --sidebar-primary: var(--color-cream);
-  --sidebar-primary-foreground: var(--color-navy);
+  --sidebar-primary-foreground: var(--color-maroon);
   --sidebar-accent: var(--color-night-raised);
   --sidebar-accent-foreground: var(--color-cream);
-  --sidebar-border: rgb(247 247 247 / 0.14);
+  --sidebar-border: rgb(246 239 230 / 0.14);
   --sidebar-ring: var(--color-cream);
 }
 
@@ -292,12 +310,12 @@
     row-gap: 0.75rem;
     padding-block: max(1.5rem, env(safe-area-inset-top)) max(1.75rem, env(safe-area-inset-bottom));
     padding-inline: 1rem;
-    color: var(--color-navy);
+    color: var(--color-maroon);
   }
 
   .hero-title {
     grid-area: title;
-    width: clamp(14rem, 50vw, 24rem);
+    width: clamp(8.5rem, 38vw, 15rem);
   }
 
   .hero-wordmark {
@@ -346,8 +364,9 @@
   .hero-line {
     grid-area: line;
     font-family: var(--font-display);
-    font-size: clamp(1.5rem, 7.2vw, 2.25rem);
-    line-height: 1;
+    font-size: clamp(1.75rem, 8vw, 2.5rem);
+    letter-spacing: -0.03em;
+    line-height: 1.05;
     text-align: center;
     text-wrap: balance;
   }
@@ -369,7 +388,7 @@
     }
 
     .hero-title {
-      width: min(100%, 36rem);
+      width: min(100%, 27rem);
     }
 
     .hero-model-cell {
@@ -383,7 +402,7 @@
     }
 
     .hero-line {
-      font-size: clamp(1.75rem, 2.7vw, 3rem);
+      font-size: clamp(2rem, 3.4vw, 3.75rem);
       text-align: start;
     }
   }
@@ -407,6 +426,38 @@
    -------------------------------------------------------------------------- */
 
 @layer components {
+  /* The pour is being replaced, so it keeps the starter's neutral look: its own
+     gray copies of the tokens and system fonts, whatever the brand does above.
+     TODO(ichi): delete this rule with the new scene. */
+  .pour,
+  .pour-calm {
+    --color-navy: #3a3a3a;
+    --color-cream: #f7f7f7;
+    --color-night: #1c1c1c;
+    --font-display: ui-sans-serif, system-ui, sans-serif;
+    --font-menu: ui-serif, Georgia, serif;
+    --font-sans: ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans);
+  }
+
+  .pour-calm {
+    background: var(--color-cream);
+  }
+
+  /* Once its curtain has risen the pour stops drawing and the page shows through:
+     the same neutral there, or the colour would jump. Behind the canvas (-1), from
+     the hero's end (by then the studio covers the screen) to the pour's: its height,
+     POUR_RUN + 100lvh, less the (POUR_OVERLAP + 100)svh it shares with the hero. */
+  .hero:has(+ .pour)::after {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    height: calc(575svh + 100lvh);
+    background: #f7f7f7;
+  }
+
   .pour {
     position: relative;
     z-index: 1;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { brandLines, site } from "@/data/site";
-import { DISPLAY_FONT_FAMILY } from "@/lib/boot-fonts";
+import { HEADING_FONT_FAMILY } from "@/lib/boot-fonts";
 import { bootProgress, useBootProgress } from "@/lib/boot-progress";
 import { requestTiltPermission } from "@/lib/device-tilt";
 import { gsap, loadGsapPlugin, useGSAP } from "@/lib/gsap";
@@ -19,8 +19,8 @@ type Mode = { kind: "full"; SplitText: SplitTextStatic } | { kind: "calm" };
 /** "enter": the button's tap · "jump": the hidden Esc shortcut straight to the end state */
 type ExitHow = "enter" | "jump";
 
-/** the "lit" colour: --intro-cream in critical.css */
-const LIT = "#f7f7f7";
+/** the "lit" colour: --intro-white in critical.css */
+const LIT = "#ffffff";
 const ART_MARKUP = { __html: introArtInner() };
 /** after the tap, never hold the visitor longer than this for the hero's assets */
 const MAX_WAIT_MS = 3000;
@@ -70,7 +70,7 @@ export function Intro({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     let cancelled = false;
     const font = Promise.race([
-      document.fonts.load(`400 1em "${DISPLAY_FONT_FAMILY}"`, brandLines.intro).catch(() => undefined),
+      document.fonts.load(`400 1em "${HEADING_FONT_FAMILY}"`, brandLines.slogan).catch(() => undefined),
       delay(FONT_TIMEOUT_MS),
     ]);
     const plugins = reduced
@@ -181,7 +181,7 @@ export function Intro({ onClose }: { onClose: () => void }) {
           dangerouslySetInnerHTML={ART_MARKUP}
         />
         <p id="intro-line" className="intro-line">
-          {brandLines.intro}
+          {brandLines.slogan}
         </p>
       </div>
       <div className="intro-cta">
@@ -196,7 +196,7 @@ export function Intro({ onClose }: { onClose: () => void }) {
           <svg className="intro-enter-ring" aria-hidden="true" focusable="false">
             <rect width="100%" height="100%" ry="50%" pathLength={1} />
           </svg>
-          <span className="intro-enter-label">Enter</span>
+          <span className="intro-enter-label">Come in</span>
         </button>
       </div>
     </div>

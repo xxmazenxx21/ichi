@@ -83,8 +83,8 @@ export function Finish({
       uTime: { value: 0 },
       uVignette: { value: 0 },
       uGrain: { value: 0 },
-      // the night token, the page's deepest ink
-      uShade: { value: new THREE.Color(0x1c1c1c).convertLinearToSRGB() },
+      // --color-ink, the page's deepest tone
+      uShade: { value: new THREE.Color(0x2a1410).convertLinearToSRGB() },
     }),
     [],
   );

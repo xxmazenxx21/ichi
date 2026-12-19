@@ -19,7 +19,7 @@ description: ichi asset rules — where originals and shipped files live, allowe
 - `public/fonts/` — shipped `.woff2` files
 - Names: kebab-case; product files use the exact item slug (e.g. `item-01-480.webp`).
 - Never read prices from a menu PDF's text layer — use `src/data/menu.ts`.
-- Every image is a gray placeholder today (`npm run assets:placeholders` writes the missing ones, never over a real file). Put the real file in its place with the same name, then run `npm run assets:images`.
+- Every image but the hero posters is a gray placeholder today (`npm run assets:placeholders` writes the missing ones, never over a real file). Put the real file in its place with the same name, then run `npm run assets:images`.
 
 ## 2. Allowed sources and licenses
 
@@ -90,11 +90,12 @@ npx @gltf-transform/cli optimize model.glb public/assets/models/model-mobile.glb
 
 ```bash
 pip install fonttools brotli
-pyftsubset source-assets/fonts/display.otf --unicodes="U+0020-007E,U+00A0-00FF,U+2018-201F,U+2026" --flavor=woff2 --output-file=public/fonts/display.woff2
+npm run assets:fonts
+# or, with nothing installed: uv run --no-project --with fonttools --with brotli npm run assets:fonts
 ```
 
-- `scripts/fonts.py` (`npm run assets:fonts`) does this for every font in its `FONTS` list. System fonts today, so the list is empty. Latin subset only (English site).
-- `@font-face` with `font-display: swap`.
+- `scripts/fonts.py` (`npm run assets:fonts`) subsets every font in its `FONTS` list: Manrope 800 (13 KB), Inter 400–600 (27 KB), JetBrains Mono 500 (20 KB). Originals and their OFL texts are in `source-assets/fonts/`. Latin subset only (English site).
+- `@font-face` with `font-display: swap` for font files; `block` for the face inlined in `src/critical.css` (with `swap` it paints once in the fallback and LCP moved from ~1.5 s to ~7 s on Slow 4G + 4× CPU, measured).
 - The display font used by the boot screen goes in `src/critical.css` and is inlined as a data URI in the critical CSS (it is tiny), so the first paint never waits for it.
 - No `<link rel="preload" as="font">` by default: on a slow network a preloaded font takes bandwidth from the CSS and the main JS, which FCP and the intro's button wait for (measured: the 36 KB body font preloaded made both slower). The ring's body font is requested with the main JS (`src/lib/boot-tasks.ts`) and still lands well before the button. If a font ever becomes the last thing the intro waits for, list its family in `src/lib/boot-fonts.ts` — the boot-screen plugin then injects the preload with the URL from the built CSS — and measure again.
 

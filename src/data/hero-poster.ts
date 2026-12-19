@@ -1,7 +1,7 @@
 // The hero's first frame: a still of the hero's 3D model (CLAUDE.md §10), one
-// per hero layout. Placeholders today.
-// TODO(ichi): render them from the final model with the camera, light and tone
-// mapping of the WebGL stage (src/three/stage-rig.json).
+// per hero layout. Captured from the page's own 3D stage with the stand-in cup.
+// TODO(ichi): render them again from the final model with the camera, light and
+// tone mapping of the WebGL stage (src/three/stage-rig.json).
 //
 //   stack  phones and portrait tablets: the model box is 4:5, centred
 //   split  wide screens: the model box is 1:1, beside the wordmark
@@ -32,7 +32,7 @@ export type HeroPosterArt = {
 
 export const heroPoster = {
   dir: "/assets/posters",
-  alt: "Hero image placeholder",
+  alt: "A plain maroon cup",
   split: {
     name: "hero-split",
     variants: posterImages["hero-split"],

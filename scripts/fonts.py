@@ -2,12 +2,13 @@
 
 Run: npm run assets:fonts   (needs: pip install fonttools brotli)
 
-System fonts today, so FONTS is empty and nothing is written.
-TODO(ichi): add one entry per font, then declare its @font-face (src/index.css, or
-src/critical.css for the boot screen's display face, which is inlined) and name the
-family in the --font-* tokens and in src/lib/boot-fonts.ts.
+Originals and their OFL texts sit side by side in source-assets/fonts. To change a
+face: edit FONTS, declare its @font-face (src/index.css, or src/critical.css for the
+boot screen's display face, which is inlined) and name the family in the --font-*
+tokens and in src/lib/boot-fonts.ts.
 """
 
+from io import BytesIO
 from pathlib import Path
 
 from fontTools import subset
@@ -24,9 +25,17 @@ LATIN = [
     0x2013, 0x2014, *range(0x2018, 0x2020), 0x2026,
 ]
 
-# (file in source-assets/fonts, shipped name, variable axes to pin or None)
-# e.g. ("display.otf", "display.woff2", None), ("body.ttf", "body.woff2", {"opsz": 14})
-FONTS: list[tuple[str, str, dict[str, float] | None]] = []
+# on top of fontTools' default features: lining and tabular figures for prices, and
+# brackets that line up with capitals, for "(COFFEE)"
+EXTRA_FEATURES = ["lnum", "tnum", "case"]
+
+# (file in source-assets/fonts, shipped name, axes: a number pins one, a (min, max) keeps a range)
+Axes = dict[str, float | tuple[float, float]]
+FONTS: list[tuple[str, str, Axes | None]] = [
+    ("manrope.ttf", "manrope-800.woff2", {"wght": 800}),
+    ("inter.ttf", "inter.woff2", {"opsz": 14, "wght": (400, 600)}),
+    ("jetbrains-mono.ttf", "jetbrains-mono-500.woff2", {"wght": 500}),
+]
 
 
 def add_nbsp(font: TTFont) -> None:
@@ -39,7 +48,7 @@ def add_nbsp(font: TTFont) -> None:
 def write_subset(font: TTFont, unicodes: list[int], out: Path) -> None:
     opts = subset.Options()
     opts.flavor = "woff2"
-    opts.layout_features = ["*"]
+    opts.layout_features = [*opts.layout_features, *EXTRA_FEATURES]
     opts.name_IDs = ["*"]
     opts.notdef_outline = True
     sub = subset.Subsetter(opts)
@@ -51,13 +60,17 @@ def write_subset(font: TTFont, unicodes: list[int], out: Path) -> None:
 
 def main() -> None:
     if not FONTS:
-        print("no fonts configured: the page uses system fonts (see FONTS in scripts/fonts.py)")
+        print("no fonts configured (see FONTS in scripts/fonts.py)")
         return
     OUT.mkdir(parents=True, exist_ok=True)
     for source, name, axes in FONTS:
         font = TTFont(SRC / source)
         if axes:
-            font = instantiateVariableFont(font, axes)
+            # through bytes: a partly pinned font lists glyphs without variations only once reloaded
+            pinned = BytesIO()
+            instantiateVariableFont(font, axes).save(pinned)
+            pinned.seek(0)
+            font = TTFont(pinned)
         add_nbsp(font)
         write_subset(font, LATIN, OUT / name)
         print(f"{name:28} {(OUT / name).stat().st_size:>8}")

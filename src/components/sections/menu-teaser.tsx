@@ -1,5 +1,6 @@
 import { ProductImage } from "@/components/product-image";
 import { formatPrice, inCategory, teaserCategories } from "@/data/menu";
+import { cx } from "@/lib/utils";
 import { SectionPlaceholder } from "./section-placeholder";
 
 /**
@@ -8,11 +9,16 @@ import { SectionPlaceholder } from "./section-placeholder";
  */
 export function MenuTeaser() {
   return (
-    <SectionPlaceholder id="menu" name="Menu title">
+    <SectionPlaceholder
+      id="menu"
+      name="(menu)"
+      title="Pick your session."
+      copy="Iced, matcha, espresso, filter. No appointment needed."
+    >
       <div className="flex flex-col gap-12">
         {teaserCategories.map((category) => (
           <div key={category} className="flex flex-col gap-4">
-            <h3 className="font-display text-3xl">{category}</h3>
+            <h3 className="font-display text-3xl tracking-tight text-maroon">{category}</h3>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4">
               {inCategory(category).map((item) => (
                 <li key={item.slug} className="flex flex-col gap-2">
@@ -27,8 +33,10 @@ export function MenuTeaser() {
                       />
                     ) : null}
                   </div>
-                  <p className="font-menu text-lg leading-tight">{item.name}</p>
-                  <p className="price text-muted-foreground">{formatPrice(item.price)}</p>
+                  <p className={cx("font-menu text-sm leading-snug sm:text-base", item.placeholder && "text-muted-foreground")}>{item.name}</p>
+                  {item.price === null ? null : (
+                    <p className="price text-muted-foreground">{formatPrice(item.price)}</p>
+                  )}
                 </li>
               ))}
             </ul>

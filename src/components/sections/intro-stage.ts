@@ -44,7 +44,7 @@ export function bootScreenHtml(): string {
     `</svg>` +
     // the same word spans SplitText makes in the React intro (intro.tsx: playFull),
     // so both lines shape identically: plain text vs spans differs by ~1/64 px
-    `<p class="intro-line">${brandLines.intro
+    `<p class="intro-line">${brandLines.slogan
       .split(" ")
       .map((word) => `<span class="intro-word">${escapeHtml(word)}</span>`)
       .join(" ")}</p>` +
@@ -54,9 +54,9 @@ export function bootScreenHtml(): string {
     `<p>${escapeHtml(openingHours.label)}</p>` +
     `<p>${escapeHtml(address)}</p>` +
     `<ul>` +
-    `<li><a href="${escapeHtml(fullMenuUrl)}">Link label one</a></li>` +
-    `<li><a href="${escapeHtml(mapsUrl)}">Link label two</a></li>` +
-    `<li><a href="${escapeHtml(linksUrl)}">Link label three</a></li>` +
+    `<li><a href="${escapeHtml(fullMenuUrl)}">Menu</a></li>` +
+    `<li><a href="${escapeHtml(mapsUrl)}">Map</a></li>` +
+    `<li><a href="${escapeHtml(linksUrl)}">All links</a></li>` +
     `</ul>` +
     `</div>` +
     `</div>`

@@ -3,7 +3,7 @@
 ## 1. What we are building
 
 - A single cinematic landing page for **ichi**, a café client. The brand identity is in `brand/brand.md` — read it before any design or copy work.
-- This repo is a **starter**: structure, motion and 3D infrastructure are real; all copy, images, colors, fonts and the hero model are neutral placeholders. Every spot that needs ichi content or its own design carries a `TODO(ichi):` comment — `git grep "TODO(ichi)"` is the to-do list.
+- The structure, motion and 3D infrastructure come from a **starter**. ichi's colors, type, wordmark drawing and copy are in; the photos, the menu's prices, the facts and most section layouts are still placeholders, and **the pour is neutral gray on purpose** (its concept is being replaced: do not restyle it). Every spot that still needs ichi content or its own design carries a `TODO(ichi):` comment — `git grep "TODO(ichi)"` is the to-do list.
 - The client must say "wow" in the first 5 seconds and keep saying it until the footer — **on a phone exactly as much as on a laptop**.
 - One page only. No backend, no ordering, no CMS. English only, but i18n-ready: logical CSS (`margin-inline`, `inset-inline`), no hard-coded left/right.
 - You have full creative freedom inside the rules below. Bold ideas are welcome — propose them in your report.
@@ -20,14 +20,18 @@
 
 ## 3. Skills — read before the work
 
-| Before you…                                                     | Read                                                                                                           |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| animate anything, scroll, smooth scroll                         | `cafe-motion`, `gsap-react`, `gsap-scrolltrigger`, `gsap-performance`                                          |
-| touch the 3D scene, shaders, the model, the pour                | `cafe-motion`, `threejs-react-three-fiber`, `threejs-shaders`, `threejs-performance`, `threejs-asset-pipeline` |
-| add, convert or compress any image, video, font, model or sound | `cafe-media`                                                                                                   |
-| build or restyle UI                                             | `frontend-design`, `shadcn`                                                                                    |
-| write React components                                          | `vercel-react-best-practices`                                                                                  |
-| say a section is done                                           | `core-web-vitals`, `accessibility` (web-quality-skills)                                                        |
+| Before you…                                                     | Read          |
+| --------------------------------------------------------------- | ------------- |
+| animate anything, scroll, smooth scroll                         | `cafe-motion` |
+| touch the 3D scene, shaders, the model, the pour                | `cafe-motion` |
+| add, convert or compress any image, video, font, model or sound | `cafe-media`  |
+
+These two live in `.claude/skills/`. **To add later** — not in this repo, so skip them unless the project owner installs them:
+
+- motion: `gsap-react`, `gsap-scrolltrigger`, `gsap-performance`
+- 3D: `threejs-react-three-fiber`, `threejs-shaders`, `threejs-performance`, `threejs-asset-pipeline`
+- UI and React: `frontend-design`, `shadcn`, `vercel-react-best-practices`
+- checks before a section is done: `core-web-vitals`, `accessibility` (web-quality-skills)
 
 For any library API — especially **Anime.js v4**, Motion, Lenis, drei and R3F — check current docs with **Context7** before writing code. Do not rely on memory of older versions.
 
@@ -48,14 +52,14 @@ For any library API — especially **Anime.js v4**, Motion, Lenis, drei and R3F 
 
 - Source of truth: `brand/brand.md`. Values marked *(est.)* there are approximations — confirm them with the client before launch.
 - Name: always **ichi**, lowercase.
-- Colors: the tokens in `src/index.css` (`--color-navy`, `--color-deep-blue`, `--color-cream` and their tints) hold a **neutral gray ramp** today. The token names come from the starter: set ichi's values in place, or rename them everywhere in one pass. The boot screen's copies live in `src/critical.css` (`--intro-*`), the WebGL copies in `src/three/` (`WALL_LIN`, `uCream`, `uShade`, `stage-rig.json`) — keep them in step. Each item may tint its own scene (`--color-tint-*`) — no other new brand colors.
-- Fonts: system fonts today, through `--font-display` (display and category headings), `--font-menu` (item names and prices) and `--font-sans` (body). Body text: one readable OFL sans.
-- Logo: `src/components/brand/brand-paths.ts` holds placeholder letters. Use the client's vector (one path per letter), never a rebuild from a font. Never stretch, flip or recolor it outside the brand colors.
-- Real brand lines — use verbatim, never invent new slogans and present them as theirs. They go in `brandLines` (`src/data/site.ts`).
+- Colors: the tokens in `src/index.css` (`--color-maroon`, `--color-maroon-deep`, `--color-mustard`, `--color-cream`, `--color-white`, `--color-ink` and their tints). The contrast of each pair is noted beside them: mustard is a fill with ink on it, or text on night — never text on cream or maroon. The boot screen's copies live in `src/critical.css` (`--intro-*`), the hero's WebGL copies in `src/three/` (`finish.tsx`, `stage-rig.json`, `hero/hero-model.tsx`) — keep them in step. The pour has its own gray copies (`.pour` in `index.css`, `WALL_LIN`, `uCream`, `uShade`): leave them until the new scene. Each item may tint its own scene (`--color-tint-*`) — no other new brand colors.
+- Fonts (all OFL, built by `scripts/fonts.py`): Manrope 800 through `--font-display` (the intro line, headings; weight comes with the face), JetBrains Mono 500 through `--font-menu` (item names and prices), Inter 400–600 through `--font-sans` (body). They are the closest free matches in `brand/brand.md` §2, not the café's own fonts.
+- Logo: `src/components/brand/brand-paths.ts` holds our own drawing of the wordmark, and `public/favicon.svg` its "i". TODO(ichi): replace with official vector (one path per letter), never a rebuild from a font. Never stretch, flip or recolor it outside the brand colors.
+- Real brand lines — use verbatim, never invent new slogans and present them as theirs. They go in `brandLines` (`src/data/site.ts`). Our own copy lives in the sections, in the voice of `brand/brand.md` §6: short declarative lines, one joke at most.
 
 ## 6. The hero model
 
-- Today: a plain gray cylinder (`src/three/hero/hero-model.tsx`). TODO(ichi): decide the hero's object or mascot and describe its true look here — a real photo is the truth.
+- Today: a plain maroon cylinder (`src/three/hero/hero-model.tsx`), and posters captured from it. TODO(ichi): decide the hero's object or mascot and describe its true look here — a real photo is the truth.
 - Motion personality: cool, confident, chill. Moves slow and smooth, never frantic. Small reactions, no slapstick.
 - Never off-model: no invented outfits, props, colors or text on it. If it speaks: one short line at most.
 - The camera pushes in on the node named `cup`, and the pour's lens opens from it: a real model needs a node with that name.
@@ -63,7 +67,7 @@ For any library API — especially **Anime.js v4**, Motion, Lenis, drei and R3F 
 ## 7. Content truth (hard rules)
 
 - Never invent menu items, prices, ingredients, descriptions, reviews, ratings, numbers, history, awards, people or social handles.
-- All menu data lives in `src/data/menu.ts` — the single source of truth. All other facts (address, hours, links, brand lines) live in `src/data/site.ts`. Both hold placeholders today. Verify prices by eye against the client's menu, never from PDF text extraction: its column order can be wrong.
+- All menu data lives in `src/data/menu.ts` — the single source of truth. All other facts (address, hours, links, brand lines) live in `src/data/site.ts`. Drinks named in `brand/brand.md` are in, without prices (`price: null` shows none); `placeholder: true` marks a slot that is not a real item. The address, hours and links are still placeholders. Verify prices by eye against the client's menu, never from PDF text extraction: its column order can be wrong.
 - Missing info → list it as a `TODO` in the report. Never a placeholder that looks real.
 - Stock photos and videos (Pexels, Mixkit, Pixabay, Unsplash — free commercial licenses, each in CREDITS.md) may be used for atmosphere: coffee, milk, ice, beans, steam, textures. Never present them as the café's own place, people or products, and never put the client's logo on them as if they were theirs.
 - Photos: every item has a cut-out in `source-assets/products/<slug>.png` (gray placeholders today). An item with `image: null` has no photo.
@@ -78,7 +82,7 @@ Where they go (the `roles` in `menu.ts`):
 
 ## 8. Page storyboard (in order)
 
-The structure of the starter. Scenes 3–7 are placeholder sections; 0–2 run with neutral content. TODO(ichi): write ichi's own story into each scene (ideas in `brand/brand.md` §9).
+The structure of the starter. Scenes 0 and 1 run in ichi's identity; 2 is neutral until its concept is replaced; 3–7 have ichi's copy and colors on a stand-in layout. TODO(ichi): write ichi's own story into each scene (ideas in `brand/brand.md` §9).
 
 0. **intro**: dark screen; the wordmark and one line light up, then the button appears. The button's outline shows the real loading progress; its tap asks iOS motion permission, starts sound if chosen, and opens the hero (a plain fade today).
 1. **hero**: the 3D model on the page's background. It follows the pointer (desktop) or phone tilt (mobile, drag fallback). On scroll the camera orbits and pushes in on it.

@@ -2,7 +2,7 @@
 
 One cinematic page for the café **ichi**: Vite, React, TypeScript, Tailwind CSS v4 and shadcn/ui, with GSAP + Lenis for scroll and one lazy Three.js (React Three Fiber) canvas.
 
-This is a **starter**: the structure, motion and 3D infrastructure are real, the content is placeholder. Find everything left to do with:
+ichi's colors, type and copy are in. The official logo, photos, prices, address, hours and links are still to come, and the pour is neutral on purpose until its concept is replaced. Find everything left to do with:
 
 ```bash
 git grep -n "TODO(ichi)"
@@ -29,7 +29,7 @@ npm run pour:stills          # encode the pour's fallback stills
 - `brand/brand.md` — the brand identity
 - `CLAUDE.md` — the project's rules, storyboard and budgets
 - `.claude/skills/` — motion and media rules
-- `src/data/` — the menu and the site's facts (placeholders)
+- `src/data/` — the menu and the site's facts (partly placeholders)
 - `src/components/sections/` — one file per section
 - `src/lib/` — motion setup, scroll state, boot progress
 - `src/three/` — the 3D stage, the hero model, the pour

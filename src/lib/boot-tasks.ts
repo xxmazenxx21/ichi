@@ -1,4 +1,4 @@
-import { BODY_FONT_FAMILY, DISPLAY_FONT_FAMILY } from "./boot-fonts";
+import { BODY_FONT_FAMILY, HEADING_FONT_FAMILY } from "./boot-fonts";
 import { bootProgress } from "./boot-progress";
 
 /** the hero reports this one when its poster image has loaded (or failed) */
@@ -18,8 +18,8 @@ export const HERO_3D_TASK = "hero-3d";
  * reads an empty (falsely "ready") store.
  */
 export function registerBootTasks(): void {
-  // the display face is meant to be inlined in index.html (critical.css), so this settles at once
-  bootProgress.track("font-display", document.fonts.load(`400 1em "${DISPLAY_FONT_FAMILY}"`));
+  // the display face is inlined in index.html (critical.css), so this settles at once
+  bootProgress.track("font-display", document.fonts.load(`400 1em "${HEADING_FONT_FAMILY}"`));
   // the body face: requested here, with the main JS — deliberately not preloaded (boot-fonts.ts)
   bootProgress.track("font-body", document.fonts.load(`400 1em "${BODY_FONT_FAMILY}"`));
   bootProgress.add(HERO_POSTER_TASK, { weight: 2 });

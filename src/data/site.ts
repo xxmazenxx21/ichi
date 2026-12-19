@@ -1,6 +1,6 @@
 // Facts about ichi that the page may use (CLAUDE.md §5 and §7).
-// Every value is a neutral placeholder until the client confirms the real one.
-// TODO(ichi): fill in from brand/brand.md and the client — never invent facts.
+// The brand lines are real (brand/brand.md §6). The address, the hours and the
+// links are placeholders: TODO(ichi): get them from the café — never invent facts.
 
 export const address = "Street address, District, City, Country";
 
@@ -18,16 +18,18 @@ export const fullMenuUrl = "#";
 // TODO(ichi): the Google Maps link of the café
 export const mapsUrl = "#";
 
-/** the brand's own lines — once real, use them verbatim and never invent new slogans */
+/** the brand's own lines, verbatim (Instagram, cups): never edit them or add invented ones here */
 export const brandLines = {
-  intro: "Intro line lorem ipsum dolor?",
-  hero: "Hero subtitle goes here",
-  footer: "Footer call to action",
+  /** the bio and the cups */
+  slogan: "(COFFEE) COSTS LESS THAN THERAPY.",
+  /** the "vivid" campaign */
+  hero: "Make it vivid.",
+  /** one line in two halves */
+  visit: ["You think you\u2019re stopping for coffee.", "That\u2019s never the whole story."],
 } as const;
 
 export const site = {
   name: "ichi",
-  descriptor: "Logo descriptor",
   address,
   openingHours,
   linksUrl,

@@ -1,33 +1,24 @@
-// Placeholder brand marks: block letters "logo", a row of squares for the
-// descriptor, and a plain arrow. One path per letter, in reading order.
-// TODO(ichi): replace with the client's vector logo (brand/brand.md) — same
-// exports, one <path> per letter, never rebuilt from a font.
+// The ichi wordmark, one path per letter in reading order, and the arrow.
+// TODO(ichi): replace with official vector. The café has not sent it yet, so this
+// is our own drawing after brand/brand.md §3: heavy geometric letters, square dots,
+// a flag at the top of each "i" so it reads as a "1", flat ends on the "c" and a
+// squared shoulder on the "h". It is not traced from the logo: proportions are
+// approximate. Keep the same exports when the real file lands.
 
 export type BrandGlyph = { char: string; d: string };
 
-/** viewBox of the wordmark alone, and with the descriptor underneath */
-export const WORDMARK_VIEWBOX = "0 0 400 76";
-export const WORDMARK_DESCRIPTOR_VIEWBOX = "0 0 400 124";
+/** viewBox of the wordmark: x-height from y = 32 to the baseline at y = 100 */
+export const WORDMARK_VIEWBOX = "0 0 240 100";
 export const ARROW_VIEWBOX = "0 0 250 100";
 
-export const WORDMARK_LETTERS: readonly BrandGlyph[] = [
-  { char: "l", d: "M0 0H20V56H88V76H0Z" },
-  { char: "o", d: "M104 0H192V76H104ZM124 20V56H172V20Z" },
-  { char: "g", d: "M208 0H296V20H228V56H276V48H252V32H296V76H208Z" },
-  { char: "o", d: "M312 0H400V76H312ZM332 20V56H380V20Z" },
-];
+/** the "i" that reads as a "1" (the favicon draws the same shape) */
+const letterI = (x: number) => `M${x + 13} 0H${x + 38}V25H${x + 13}ZM${x + 21} 32H${x + 38}V100H${x + 13}V56L${x} 61V42Z`;
 
-export const DESCRIPTOR_LETTERS: readonly BrandGlyph[] = [
-  { char: "1", d: "M72 100H90V118H72Z" },
-  { char: "2", d: "M98 100H116V118H98Z" },
-  { char: "3", d: "M124 100H142V118H124Z" },
-  { char: "4", d: "M150 100H168V118H150Z" },
-  { char: "5", d: "M176 100H194V118H176Z" },
-  { char: "6", d: "M202 100H220V118H202Z" },
-  { char: "7", d: "M228 100H246V118H228Z" },
-  { char: "8", d: "M254 100H272V118H254Z" },
-  { char: "9", d: "M280 100H298V118H280Z" },
-  { char: "10", d: "M306 100H324V118H306Z" },
+export const WORDMARK_LETTERS: readonly BrandGlyph[] = [
+  { char: "i", d: letterI(0) },
+  { char: "c", d: "M112.7 56A34 34 0 1 0 112.7 76H80A10 10 0 0 1 80 56Z" },
+  { char: "h", d: "M124 0H149V32H172A20 20 0 0 1 192 52V100H167V62A7 7 0 0 0 160 55H156A7 7 0 0 0 149 62V100H124Z" },
+  { char: "i", d: letterI(202) },
 ];
 
 /** [0] the stroke, [1] the arrow head */

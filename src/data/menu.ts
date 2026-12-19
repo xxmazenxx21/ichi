@@ -1,29 +1,25 @@
 // The single source of truth for every menu item the page shows (CLAUDE.md §7).
 // The full menu is reached through site.fullMenuUrl.
-// TODO(ichi): every item, category and price below is a placeholder. Replace
-// them with the client's verified menu; never invent items, prices,
-// descriptions or ingredients here.
+// Real today: the drinks and beans named in brand/brand.md §7. The café has not sent
+// its menu, so there are no prices, and items marked `placeholder` only hold a slot.
+// TODO(ichi): the full menu with prices and names from the café; never invent items,
+// prices, descriptions or ingredients here.
 
 import type { ProductImageSlug } from "./image-manifest";
 
 export const categories = [
-  "Category one",
-  "Category two",
-  "Category three",
-  "Category four",
-  "Category five",
-  "Category six",
+  "Iced",
+  "Matcha",
+  "Espresso",
+  "Filter",
+  "Beans",
+  "Category two", // the pour's placeholder drink only (item-05)
 ] as const;
 
 export type Category = (typeof categories)[number];
 
-/** the four tabs of the menu teaser, in menu order */
-export const teaserCategories = [
-  "Category one",
-  "Category two",
-  "Category three",
-  "Category four",
-] as const satisfies readonly Category[];
+/** the four tabs of the menu teaser. TODO(ichi): confirm the groups with the café */
+export const teaserCategories = ["Iced", "Matcha", "Espresso", "Filter"] as const satisfies readonly Category[];
 
 /**
  * teaser    — a card in the menu teaser tabs
@@ -38,44 +34,46 @@ export type MenuItem = {
   slug: string;
   /** as the menu writes it */
   name: string;
-  /** egp */
-  price: number;
+  /** egp; null until the café confirms it (the page then shows no price) */
+  price: number | null;
   category: Category;
   roles: readonly Role[];
   /** a file set in public/assets/products, or null when the menu has no photo */
   image: ProductImageSlug | null;
+  /** holds a slot until the real item is known; not a real menu item */
+  placeholder?: true;
 };
 
 export const menu = [
-  // category one
-  { slug: "item-01", name: "Item name 01", price: 0, category: "Category one", roles: ["teaser"], image: "item-01" },
-  { slug: "item-02", name: "Item name 02", price: 0, category: "Category one", roles: ["teaser", "signature"], image: "item-02" },
-  { slug: "item-03", name: "Item name 03", price: 0, category: "Category one", roles: ["teaser"], image: "item-03" },
-  { slug: "item-04", name: "Item name 04", price: 0, category: "Category one", roles: ["teaser"], image: "item-04" },
+  // iced
+  { slug: "item-01", name: "Iced latte", price: null, category: "Iced", roles: ["teaser", "signature"], image: "item-01" },
+  { slug: "item-02", name: "Iced coffee", price: null, category: "Iced", roles: ["teaser", "signature"], image: "item-02" },
+  { slug: "item-03", name: "(item to come)", price: null, category: "Iced", roles: ["teaser"], image: "item-03", placeholder: true },
+  { slug: "item-04", name: "(item to come)", price: null, category: "Iced", roles: ["teaser"], image: "item-04", placeholder: true },
 
-  // category two
-  { slug: "item-05", name: "Item name 05", price: 0, category: "Category two", roles: ["teaser", "pour"], image: "item-05" },
-  { slug: "item-06", name: "Item name 06", price: 0, category: "Category two", roles: ["teaser"], image: "item-06" },
-  { slug: "item-07", name: "Item name 07", price: 0, category: "Category two", roles: ["teaser"], image: "item-07" },
-  { slug: "item-08", name: "Item name 08", price: 0, category: "Category two", roles: ["teaser"], image: "item-08" },
+  // the pour's drink: neutral on purpose, like the pour itself. TODO(ichi): goes with the new scene
+  { slug: "item-05", name: "Item name 05", price: 0, category: "Category two", roles: ["pour"], image: "item-05", placeholder: true },
 
-  // category three
-  { slug: "item-09", name: "Item name 09", price: 0, category: "Category three", roles: ["teaser", "signature"], image: "item-09" },
-  { slug: "item-10", name: "Item name 10", price: 0, category: "Category three", roles: ["teaser", "signature"], image: "item-10" },
-  { slug: "item-11", name: "Item name 11", price: 0, category: "Category three", roles: ["teaser"], image: "item-11" },
-  { slug: "item-12", name: "Item name 12", price: 0, category: "Category three", roles: ["teaser"], image: "item-12" },
+  // matcha
+  { slug: "item-06", name: "Iced matcha", price: null, category: "Matcha", roles: ["teaser"], image: "item-06" },
+  { slug: "item-07", name: "Iced matcha, croissant cone", price: null, category: "Matcha", roles: ["teaser", "signature"], image: "item-07" },
+  { slug: "item-08", name: "(item to come)", price: null, category: "Matcha", roles: ["teaser"], image: "item-08", placeholder: true },
+  { slug: "item-09", name: "(item to come)", price: null, category: "Matcha", roles: ["teaser"], image: "item-09", placeholder: true },
 
-  // category four
-  { slug: "item-13", name: "Item name 13", price: 0, category: "Category four", roles: ["teaser", "signature"], image: "item-13" },
-  { slug: "item-14", name: "Item name 14", price: 0, category: "Category four", roles: ["teaser"], image: "item-14" },
-  { slug: "item-15", name: "Item name 15", price: 0, category: "Category four", roles: ["teaser"], image: "item-15" },
-  { slug: "item-16", name: "Item name 16", price: 0, category: "Category four", roles: ["teaser"], image: "item-16" },
+  // espresso
+  { slug: "item-10", name: "Espresso", price: null, category: "Espresso", roles: ["teaser", "signature"], image: "item-10" },
+  { slug: "item-11", name: "(item to come)", price: null, category: "Espresso", roles: ["teaser"], image: "item-11", placeholder: true },
+  { slug: "item-12", name: "(item to come)", price: null, category: "Espresso", roles: ["teaser"], image: "item-12", placeholder: true },
+  { slug: "item-13", name: "(item to come)", price: null, category: "Espresso", roles: ["teaser"], image: "item-13", placeholder: true },
 
-  // category five
-  { slug: "item-17", name: "Item name 17", price: 0, category: "Category five", roles: ["signature"], image: "item-17" },
+  // filter
+  { slug: "item-14", name: "Pour-over", price: null, category: "Filter", roles: ["teaser", "signature"], image: "item-14" },
+  { slug: "item-15", name: "(item to come)", price: null, category: "Filter", roles: ["teaser"], image: "item-15", placeholder: true },
+  { slug: "item-16", name: "(item to come)", price: null, category: "Filter", roles: ["teaser"], image: "item-16", placeholder: true },
+  { slug: "item-17", name: "(item to come)", price: null, category: "Filter", roles: ["teaser"], image: "item-17", placeholder: true },
 
-  // category six
-  { slug: "item-18", name: "Item name 18", price: 0, category: "Category six", roles: ["hidden"], image: null },
+  // beans: the origin card on the grinder
+  { slug: "item-18", name: "Ethiopia Guji / Hambela", price: null, category: "Beans", roles: ["hidden"], image: null },
 ] as const satisfies readonly MenuItem[];
 
 export type MenuSlug = (typeof menu)[number]["slug"];
@@ -93,4 +91,5 @@ export const getItem = (slug: MenuSlug): MenuItem =>
 const priceFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0, minimumIntegerDigits: 3 });
 
 /** "1,000 egp" — the space is a no-break space so the price never splits */
-export const formatPrice = (price: number): string => `${priceFormat.format(price)}\u00a0egp`;
+export const formatPrice = (price: number | null): string =>
+  price === null ? "" : `${priceFormat.format(price)}\u00a0egp`;

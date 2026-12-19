@@ -110,7 +110,7 @@ export function Hero() {
 
         <div className="hero-layout">
           <h1 id="hero-heading" tabIndex={-1} className="hero-title">
-            <Wordmark descriptor className="hero-wordmark" />
+            <Wordmark className="hero-wordmark" />
           </h1>
 
           <div className="hero-model-cell">

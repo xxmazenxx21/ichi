@@ -7,7 +7,7 @@ import { look, LOOK_HOLD_MS } from "./look-input";
 import { constrainLook, PITCH_MAX, YAW_MAX } from "./look-limits";
 import { damp, heroMotion } from "./motion";
 
-// The hero's 3D model (CLAUDE.md §6, cafe-motion §8). A plain gray cylinder
+// The hero's 3D model (CLAUDE.md §6, cafe-motion §8). A plain cylinder in ichi maroon (--color-maroon)
 // until the client's model exists; with a GLB in src/three/quality.ts (MODEL)
 // the same component loads and moves that instead.
 // Slow, smooth, eased; never frantic: it only turns a little toward the visitor.
@@ -34,7 +34,7 @@ export function HeroModel({ url, onProgress }: HeroModelProps) {
 // TODO(ichi): replace the cylinder with the client's model (a GLB in public/assets/models, see cafe-media §6)
 function PlaceholderModel() {
   const geometry = useMemo(() => new THREE.CylinderGeometry(0.56, 0.42, 1.5, 64), []);
-  const material = useMemo(() => new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 0.55 }), []);
+  const material = useMemo(() => new THREE.MeshStandardMaterial({ color: 0x8e3f30, roughness: 0.55 }), []);
   useEffect(
     () => () => {
       geometry.dispose();

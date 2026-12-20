@@ -17,6 +17,8 @@ import { useSyncExternalStore } from "react";
 //                   (or the visitor is halfway through the hero); the pour's
 //                   scene reports "live" after its first drawn frame, and
 //                   whether its big words are drawn in 3D or left to the DOM
+//   drinks          the signature drinks' 3D (a third lazy chunk): requestDrinks() once the
+//                   giraffe is drawn by its layers, because the first cup goes into its mouth
 //   heroCup         where the hero's cup is on screen, written by the 3D camera
 //                   each frame it draws; the pour's lens opens from it
 //
@@ -45,7 +47,11 @@ export type StageSnapshot = {
   readonly pour: PourStatus;
   /** the pour draws its big words in 3D (mid/high tiers); otherwise the DOM shows them */
   readonly pourWords3d: boolean;
+  /** the signature drinks' 3D, the same states as the pour's */
+  readonly drinks: DrinksStatus;
 };
+
+export type DrinksStatus = "none" | "requested" | "live" | "failed";
 
 export type PourStatus = "none" | "requested" | "live" | "failed";
 
@@ -56,6 +62,7 @@ let snapshot: StageSnapshot = {
   status: "idle",
   pour: "none",
   pourWords3d: false,
+  drinks: "none",
 };
 const listeners = new Set<() => void>();
 
@@ -67,7 +74,8 @@ function set(next: Partial<StageSnapshot>) {
     merged.revealed === snapshot.revealed &&
     merged.status === snapshot.status &&
     merged.pour === snapshot.pour &&
-    merged.pourWords3d === snapshot.pourWords3d
+    merged.pourWords3d === snapshot.pourWords3d &&
+    merged.drinks === snapshot.drinks
   ) {
     return;
   }
@@ -98,6 +106,11 @@ export const stage = {
     if (snapshot.pour === "failed") return;
     set({ pour, pourWords3d: pour === "live" && words3d });
   },
+  /** chunk side: the first cup is drawn (or the drinks' 3D gave up) */
+  setDrinks(drinks: "live" | "failed"): void {
+    if (snapshot.drinks === "failed") return;
+    set({ drinks });
+  },
 };
 
 /** start loading the 3D chunk (idempotent) */
@@ -113,6 +126,11 @@ export function revealHero(): void {
 /** load the pour's 3D (idempotent): its chunk, its shaders, its first frame */
 export function requestPour(): void {
   if (snapshot.pour === "none") set({ pour: "requested" });
+}
+
+/** load the signature drinks' 3D (idempotent) */
+export function requestDrinks(): void {
+  if (snapshot.drinks === "none") set({ drinks: "requested" });
 }
 
 /**

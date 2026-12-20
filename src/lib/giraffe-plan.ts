@@ -17,13 +17,19 @@
 //       140 … 230  down the neck, until the porcelain fills the screen
 //       230 … 245  hold
 //       245 … 312  back up to the mouth
-//       318 … 385  the carrot slides out and fades: the mouth is empty
-//       385 … 410  hold
+//       318 … 385  the trade: the carrot slides out as the hot chocolate slides in (drinks-plan.ts)
+//       378 … 400  "Traded the carrot. Obviously."
+//       385 … 440  hold, then the painting scrolls away and the cup goes on alone
 
 import { PAINTING } from "@/data/giraffe-layers";
 
 /** svh of scroll while the stage is stuck */
-export const GIRAFFE_RUN = 410;
+export const GIRAFFE_RUN = 440;
+
+/** the carrot's way out; the cup's way in is the same curve */
+export const CARROT = { from: 318, to: 385 } as const;
+/** the line beside the trade: in, and out again before the painting leaves */
+export const TRADE_LINE = { from: 378, to: 398, out: GIRAFFE_RUN - 9 } as const;
 
 /** the painting's ground where the intro meets it: the intro's maroon turns into this */
 export const PAINTED_GROUND = "#561d16";
@@ -42,6 +48,13 @@ export const DEPTH = { neck: 45, ears: 225, head: 285, carrot: 320 } as const;
 
 /** where the cup will be held: the middle of the mouth, and the slot's width */
 export const MOUTH = { x: 543, y: 975, width: 190 } as const;
+/**
+ * Where the mouth is now, with the head's turn: painting px (y down) and depth. Whoever draws the
+ * giraffe writes it every frame; the cup of the drinks section follows it.
+ */
+export const mouthNow = { x: 543, y: 975, depth: 0 };
+/** the muzzle, which covers what the giraffe holds (around mouthNow) */
+export const MUZZLE = { dx: 3, dy: -80, rx: 98, ry: 105 } as const;
 /** the head turns about this point, where it meets the neck */
 export const HEAD_PIVOT = { x: 546, y: 880 } as const;
 /** the middle of the face: the look is measured from here */
@@ -152,7 +165,7 @@ export function popAt(s: number): number {
 
 /** the carrot's way out */
 export function carrotAt(s: number) {
-  const t = clamp01((s - 318) / 67);
+  const t = clamp01((s - CARROT.from) / (CARROT.to - CARROT.from));
   const slide = t * t * (3 - 2 * t);
   return {
     /** painting px, pulled out by its leaves */

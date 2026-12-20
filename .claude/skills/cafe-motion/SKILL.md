@@ -84,7 +84,7 @@ Glass on mid/high is the pour's shared refraction buffer (one half-size pass of 
 - One `LensProvider` (`src/lib/lens.tsx`) owns the lens state: position, radius, active. Sections read it and decide how to reveal.
 - Desktop: the lens follows the pointer (radius ~90 px), damped. Shown only over sections that use it; the native cursor stays usable for links and buttons.
 - Mobile: long-press (≥ 350 ms, finger moved < 8 px) turns the lens on at ~60 px **above** the finger (radius ~70 px). While active, only that element gets `touch-action: none`; lifting the finger ends it. A quick swipe must always scroll — the lens must never trap scrolling.
-- Reveals: hero → WebGL mask uniform · signature drinks → erase the fog canvas · menu → reveal the hidden card on hit.
+- Reveals: hero → WebGL mask uniform · signature drinks → to decide · menu → reveal the hidden card on hit.
 - A one-time hint teaches it: one line for touch (hold), one for desktop (move).
 
 ## 7. Device tilt (mobile)
@@ -114,7 +114,14 @@ Glass on mid/high is the pour's shared refraction buffer (one half-size pass of 
   - `data-giraffe` on the section says who draws: `poster`, `images` (asked for, loading), `dom`, `live`. Decided once, at the starting tier; a later step down only lowers the DPR. With the DOM rig the canvas sleeps while the giraffe is on screen.
   - The textures are drawn as they are (no colour space, no tone mapping, premultiplied), so the 3D matches the images. No depth buffer: the order is the painting's.
   - What has its own clock is in `pose.ts`: the look (the shared input and `constrainLook`, then 30% of the yaw and 50% of the pitch) and the ear twitch (5°, every 5–11 s, one ear). `lookFrom` (`src/lib/look-from.ts`) tells the look input where the face is.
-  - The pour's 3D is requested near the end of the giraffe, not before: its compile would drop frames here.
+  - The pour's 3D is requested near the end of the signature drinks, not before: its compile would drop frames here.
+- **The signature drinks (一 二 三):** `src/lib/drinks-plan.ts` holds the whole choreography as pure functions of `drinksView.s` (svh, one scrubbed timeline in `signature.tsx`); the 3D (`src/three/drinks/`, View index 4, its own lazy chunk) only reads it. One motion at a time, nothing overshoots, nothing is poured.
+  - The section overlaps the giraffe's end (`DRINKS_FROM`), so one cup leaves the mouth and travels down. `mouthNow` (`giraffe-plan.ts`), written by whichever giraffe is drawing, says where the mouth is; an ellipse in the cup's shader (`muzzle`) keeps the muzzle in front of the rim. With the DOM giraffe, `data-over` on the canvas lifts it above the images for the hand-off.
+  - Strokes are ribbons that bend onto a target: the paper cup's wave (`waveTarget`; the print then appears through the mask with a `wave` uniform) or a layer of the drink (`slabTarget`). A layer then grows between two clip heights.
+  - The clear plastic is a cheap fresnel shader, not transmission, which would draw the scene twice.
+  - The strokes' number comes from `featured.kanji` in `menu.ts`, the layers from `src/data/drink-models.ts`: swapping a drink is data only.
+  - Each mesh is drawn once into a single pixel while idle (`warm`), or its first frame on screen drops ~300 ms on a slow phone.
+  - Phones snap, one drink per swipe (`nextStop`). `?snap=off` turns it off in dev, for screenshots.
 - **The pour (real-time 3D):** ice → milk → espresso marbling down → the real product photo. Scrolling back un-pours.
   - Choreography in svh: `src/lib/pour-plan.ts` (iris, reveal, beats, finish, curtain, words, payoff) and `src/three/pour/choreo.ts` (lights, sweep, turntable, every motion curve). The camera is `src/three/pour/framing.ts`: a product shot — the whole glass on screen at every moment, on every screen. Its distance is solved each frame from the glass's real projection and a lens shift (off-axis frustum) places it, so the camera's small life (orbit, push, drift) can never lose the glass; options A/B/C are one config each (`FRAMING`, `?framing=` to review), C is the page's (level camera, straight verticals). C's `landscape` size (glass ~60% of the height, rim ≥ 22% from the top) is blended in by the screen's aspect (`landscapeAt`, 1.05 → 1.3): desktop and landscape phones get the bigger glass, portrait phones keep 48%, a resize never jumps. Ice and streams enter from above the frame's top edge (`topEdgeY`). One scrubbed GSAP timeline in `pour.tsx` tweens `pourView.s` (0 → POUR_RUN) and moves the DOM words, lines and payoff; the 3D reads `pourView.s` every frame — never `onUpdate` (a refresh re-renders a scrubbed timeline silently).
   - Pure functions of `s`: no physics engine, no clock. Ice drops, bounces, the milk level, the marbling, condensation: hand-tuned or precomputed deterministic curves, so any scroll position (forward or back) draws the same frame.

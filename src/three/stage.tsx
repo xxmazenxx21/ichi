@@ -62,6 +62,8 @@ const NO_MONITOR = import.meta.env.DEV && new URLSearchParams(window.location.se
 
 /** the pour's 3D: its own chunk, fetched only when the page asks for it */
 const PourScene = lazy(() => import("./pour/pour-scene"));
+/** the signature drinks: asked for while the giraffe is on screen */
+const DrinksScene = lazy(() => import("./drinks/drinks-scene"));
 /** the giraffe's 3D layers (mid and high tiers) */
 const GiraffeScene = lazy(() => import("./giraffe/giraffe-scene"));
 
@@ -150,10 +152,10 @@ function useWarmedUp(on: boolean, ms: number): boolean {
  * re-rendered the whole stage — hero and pour trees — in the dive's first frame: 43–107 ms of React work at 4× CPU,
  * the dive-start stutter.)
  */
-function useAnyOnScreen(a: HTMLElement | null, b: HTMLElement | null, c: HTMLElement | null): boolean {
+function useAnyOnScreen(a: HTMLElement | null, b: HTMLElement | null, c: HTMLElement | null, d: HTMLElement | null): boolean {
   const [onScreen, setOnScreen] = useState(false);
   useEffect(() => {
-    const elements = [a, b, c].filter((e): e is HTMLElement => e !== null);
+    const elements = [a, b, c, d].filter((e): e is HTMLElement => e !== null);
     if (!elements.length) return;
     const seen = new Map<Element, boolean>();
     const io = new IntersectionObserver(
@@ -165,14 +167,14 @@ function useAnyOnScreen(a: HTMLElement | null, b: HTMLElement | null, c: HTMLEle
     );
     for (const e of elements) io.observe(e);
     return () => io.disconnect();
-  }, [a, b, c]);
+  }, [a, b, c, d]);
   return onScreen;
 }
 
 function StageCanvas({ quality }: { quality: Quality }) {
   const [level, setLevel] = useState<QualityLevel>(quality.level);
   const settings = levelSettings(level, quality.phone);
-  const { revealed, pour } = useStage();
+  const { revealed, pour, drinks } = useStage();
   const calm = useMedia("(prefers-reduced-motion: reduce)");
   const split = useMedia(HERO_SPLIT_MEDIA);
   const pageVisible = usePageVisible();
@@ -183,6 +185,7 @@ function StageCanvas({ quality }: { quality: Quality }) {
     box: document.getElementById("hero-model"),
     pour: document.getElementById("pour-view"),
     giraffe: document.getElementById("giraffe-view"),
+    drinks: document.getElementById("drinks-view"),
   }));
   // the giraffe in 3D, or (low tiers) as images: decided once, at the tier the page starts on, and kept —
   // a later step down only lowers the DPR. With the images the canvas sleeps while the giraffe is on screen.
@@ -191,7 +194,7 @@ function StageCanvas({ quality }: { quality: Quality }) {
   useEffect(() => {
     if (!giraffe3d) stage.setGiraffe("images");
   }, [giraffe3d]);
-  const onScreen = useAnyOnScreen(hero.view, hero.pour, giraffeView);
+  const onScreen = useAnyOnScreen(hero.view, hero.pour, giraffeView, calm ? null : hero.drinks);
   const active = revealed && pageVisible && onScreen;
 
   // PerformanceMonitor samples real frame rates; we move one level at a time.
@@ -295,6 +298,20 @@ function StageCanvas({ quality }: { quality: Quality }) {
             giraffeView,
           )
         : null}
+      {hero.drinks && (drinks === "requested" || drinks === "live") && !calm
+        ? createPortal(
+            // after the giraffe's: the cup is drawn over the painting
+            <View className="stage-view" index={4}>
+              <DrinksErrorGate>
+                <Suspense fallback={null}>
+                  {/* decided once, like the giraffe: a later step down only lowers the DPR */}
+                  <DrinksScene view={hero.drinks} lite={quality.level <= 1} envResolution={quality.envResolution} />
+                </Suspense>
+              </DrinksErrorGate>
+            </View>,
+            hero.drinks,
+          )
+        : null}
       {hero.pour && pour !== "none" && pour !== "failed" && !calm
         ? createPortal(
             <View className="stage-view" index={2}>
@@ -324,6 +341,21 @@ class GiraffeErrorGate extends Component<{ children: ReactNode; onFail: () => vo
   componentDidCatch(error: unknown) {
     console.warn("[stage] the giraffe's 3D failed:", error);
     this.props.onFail();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** the drinks' chunk failing: the section shows its stills */
+class DrinksErrorGate extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.warn("[stage] the drinks' 3D failed:", error);
+    stage.setDrinks("failed");
   }
   render() {
     return this.state.failed ? null : this.props.children;

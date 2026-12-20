@@ -23,6 +23,7 @@ npm run assets:fonts         # source-assets/fonts → public/fonts (pip install
 npm run assets:giraffe       # brand/art → the giraffe's layers in public/assets/giraffe (needs uv)
 npm run pour:ice             # re-solve where the pour's ice cubes rest
 npm run pour:stills          # encode the pour's fallback stills
+npm run drinks:stills        # encode the signature drinks' stills
 ```
 
 ## Where things are
@@ -33,7 +34,8 @@ npm run pour:stills          # encode the pour's fallback stills
 - `src/data/` — the menu and the site's facts (partly placeholders)
 - `src/components/sections/` — one file per section
 - `src/lib/` — motion setup, scroll state, boot progress
-- `src/three/` — the 3D stage, the giraffe, the hero model, the pour
+- `src/three/` — the 3D stage, the giraffe, the signature drinks, the hero model, the pour
+- `scripts/cups/` — the cups and drinks, built in Blender → `public/models/`
 - `source-assets/` — originals, never shipped
 
 `?quality=low|mid|high` forces a 3D quality tier.

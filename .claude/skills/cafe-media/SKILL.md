@@ -13,9 +13,11 @@ description: ichi asset rules — where originals and shipped files live, allowe
   - `source-assets/products/` — product cut-outs (RGBA PNG), named by the item slug in `src/data/menu.ts`
   - `source-assets/posters/` — the hero's first frame, one per layout
   - `source-assets/pour/stills/` — the pour's reduced-motion / no-WebGL stills
+  - `source-assets/drinks/` — the signature drinks' stills, captured from their 3D
   - `source-assets/fonts/` — original font files
 - `public/assets/` — shipped, optimized files only:
-  - `products/` · `brand/` · `giraffe/` · `posters/` · `models/` · `sounds/` · `textures/`
+  - `products/` · `brand/` · `giraffe/` · `drinks/` · `posters/` · `sounds/` · `textures/`
+- `public/models/` — shipped `.glb` files, and `textures/` for the maps a shader needs on its own
 - `public/fonts/` — shipped `.woff2` files
 - Names: kebab-case; product files use the exact item slug (e.g. `item-01-480.webp`).
 - Never read prices from a menu PDF's text layer — use `src/data/menu.ts`.
@@ -82,15 +84,19 @@ Videos autoplay muted, `playsinline`, with a poster, and lazy-load below the fol
 ```bash
 npx @gltf-transform/cli inspect model.glb
 # desktop
-npx @gltf-transform/cli optimize model.glb public/assets/models/model.glb --compress meshopt --texture-compress webp --texture-size 2048
+npx @gltf-transform/cli optimize model.glb public/models/model.glb --compress meshopt --texture-compress webp --texture-size 2048
 # phones
-npx @gltf-transform/cli optimize model.glb public/assets/models/model-mobile.glb --compress meshopt --texture-compress webp --texture-size 1024
+npx @gltf-transform/cli optimize model.glb public/models/model-mobile.glb --compress meshopt --texture-compress webp --texture-size 1024
 ```
 
 - Budget: ≤ 1.5 MB per GLB.
 - Load with three's `GLTFLoader` + three's bundled meshopt decoder, through `ModelLoader` (`src/three/model-loader.ts`) — not drei `useGLTF`, which sets up a Draco decoder from a CDN. `ModelLoader` reuses the bytes the prepare chunk already started downloading (`src/three/model-preload.ts`), so a GLB is downloaded once. The quality tier picks the desktop or mobile file: set both paths in `MODEL` (`src/three/quality.ts`).
 - Never use `pivot` as a key in glTF extras (Blender custom properties): three's GLTFLoader reads `extras.pivot` as a real pivot and the node's transform turns into NaN (the part disappears). Use `note` for descriptive text.
 - Keep a model split into named parts so they can move on their own. The hero needs a node named `cup` (the camera and the pour's lens aim at it).
+- **The cups and the drinks** are built by script: `scripts/cups/build.py` in Blender (`brand/blender/cups.blend`, one collection per GLB), then `bash scripts/cups/export.sh <raw folder>` → `public/models/`. It runs `webp` + `meshopt`, not `optimize`, which joins and renames the parts the page needs. Each drink has a `-lite` file for the low tier. Judge colours in three.js, never in Cycles.
+  - Compression leaves a scale and an offset on each part: animate a parent group, never the part.
+  - After a model changes: run `scripts/drink-stills-capture.js` against the dev server, then `npm run drinks:stills`.
+- `brand/refs/drinks/` and `brand/drinks/` hold photos of another café's drinks: reference only, git-ignored, never on the site.
 - Check current flags with `npx @gltf-transform/cli optimize --help` before running.
 
 ## 7. Fonts (fonttools)
@@ -113,6 +119,6 @@ npm run assets:fonts
 
 ## 9. Before you say it's done
 
-- Every new file is in `public/assets/` or `public/fonts/` and listed in `CREDITS.md` when external.
+- Every new file is in `public/assets/`, `public/models/` or `public/fonts/` and listed in `CREDITS.md` when external.
 - Sizes are inside the budgets above — print the sizes in your report.
 - Nothing below the fold loads before it is needed.

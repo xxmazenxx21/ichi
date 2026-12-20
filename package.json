@@ -13,7 +13,8 @@
     "assets:fonts": "python -P scripts/fonts.py",
     "assets:giraffe": "uv run scripts/giraffe.py",
     "pour:ice": "node scripts/pour-ice.mjs",
-    "pour:stills": "node scripts/pour-stills.mjs"
+    "pour:stills": "node scripts/pour-stills.mjs",
+    "drinks:stills": "node scripts/drink-stills.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

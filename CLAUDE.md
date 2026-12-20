@@ -77,19 +77,21 @@ Where they go (the `roles` in `menu.ts`):
 
 - `teaser` — the menu teaser: 4 tabs, 4 items each.
 - `hidden` — a hidden extra card, revealed by the lens or a long-press. Present it as a hidden find on our page — never claim it is a secret item of the café.
-- `signature` — the signature section: 5 items.
 - `pour` — the drink the pour makes: 1 item.
+
+The signature drinks are not a role: an item with `featured` (`kanji` 1–3, the 3D `model`, one `line`) is one of the three. Swap a drink by moving `featured`; a new model is added in `src/data/drink-models.ts`.
 
 ## 8. Page storyboard (in order)
 
-The structure of the starter. Scenes 0 and 1 run in ichi's identity; 2 is neutral until its concept is replaced; 3–7 have ichi's copy and colors on a stand-in layout. TODO(ichi): write ichi's own story into each scene (ideas in `brand/brand.md` §9).
+The structure of the starter. Scenes 0, 0b, 0c and 1 run in ichi's identity; 2 is neutral until its concept is replaced; 3 and 5–7 have ichi's copy and colors on a stand-in layout. TODO(ichi): write ichi's own story into each scene (ideas in `brand/brand.md` §9).
 
 0. **intro**: full-screen maroon. A white stroke (一, "one") draws in, stands up and becomes the 1 of the wordmark; c, h, i follow it in; the line fades in; then it hands off to the giraffe by itself (~2.4 s, then ~2.4 s of pulling back; input during that speeds it up). Any tap, key or scroll skips it. How often the full version plays is one constant, `INTRO_MODE` in `src/lib/motion-tokens.ts`: `always` (current, for client demos: every visit and refresh), `first-visit` (once) or `daily` (again after 24 h); in between, visitors get the wordmark fading into the giraffe (0.5 s). Reduced motion gets the still version in every mode. TODO(ichi): choose the mode for launch. The hand-off (`handOff` in `intro.tsx`): the maroon is the painting's ground, the camera pulls back from it and the carved frame appears.
-0b. **the giraffe**: the café's painting (`brand/art/`) in 2.5D, no 3D model: its layers as planes in the page's one canvas, the head and neck bulging by a depth map; images moved by the same camera on low tiers and without WebGL; the still painting with reduced motion. With the scroll: the layers part, the head follows the pointer or the tilt (and an ear twitches now and then), the camera goes down the neck until the porcelain fills the screen, comes back up to the mouth, and the carrot slides out. Choreography: `src/lib/giraffe-plan.ts`. TODO(ichi): cup — the empty slot in its mouth (`.giraffe-cup-slot`) is for the ichi cup of the drinks section. TODO(ichi): the artist's permission and credit; a straight-on photo of the real frame (today's is drawn by `scripts/giraffe.py`).
+0b. **the giraffe**: the café's painting (`brand/art/`) in 2.5D, no 3D model: its layers as planes in the page's one canvas, the head and neck bulging by a depth map; images moved by the same camera on low tiers and without WebGL; the still painting with reduced motion. With the scroll: the layers part, the head follows the pointer or the tilt (and an ear twitches now and then), the camera goes down the neck until the porcelain fills the screen, comes back up to the mouth, and the carrot is traded for an ichi cup. Choreography: `src/lib/giraffe-plan.ts`. TODO(ichi): the artist's permission and credit; a straight-on photo of the real frame (today's is drawn by `scripts/giraffe.py`).
+0c. **the signature drinks, 一 二 三**: ichi means "one", so we count. The cup leaves the giraffe's mouth, travels down and becomes drink 一. For each drink the kanji is written in white brush strokes, and the strokes become the drink: one is the paper cup's wave, two and three are the layers in the clear cup. Not a pour: nothing falls or splashes. Then the name and one line, a slow turn, and the camera looks into the cup. It ends on the "Full menu" link. Choreography: `src/lib/drinks-plan.ts`. Phones rest on one drink per swipe; reduced motion and no WebGL get three still cups.
 1. **hero**: the 3D model on the page's background. It follows the pointer (desktop) or phone tilt (mobile, drag fallback). On scroll the camera orbits and pushes in on it.
 2. **the pour**: the camera dives into a clear glass; scroll drives ice → milk → espresso swirling into an iced drink. It is real-time 3D in the page's one canvas (`src/three/pour/`, its own lazy chunk), no video and no pre-rendered images: a dark studio sweep, one tall clear glass (lathe with real wall thickness, a blank print slot: `PRINT_GLYPHS` in `glass.tsx`), rounded ice cubes, a milk stream, an espresso marbling shader — every object a pure function of the scroll, so scrolling back un-pours. It is framed like a product shot: the whole glass on screen at every moment, on every screen, a level camera with a shift lens (`src/three/pour/framing.ts`), the ice and the streams falling in from above the frame. The dive opens a lens from the hero's cup into the glass's dark mouth; the big beat words stand behind the glass and refract through it (DOM words on low tiers); then the page's background rises and the payoff is the real product cut-out with its name and price.
 3. **story**: only real facts.
-4. **signature items**: real cut-out photos; the background takes each item's color.
+4. *(moved: the signature drinks are scene 0c)*
 5. **menu teaser**: the most important content. Tabs, cards with real photos, item detail (dialog on desktop, bottom drawer on mobile), a clear CTA to the full menu.
 6. **visit us**: the background has reached night; hours, address, map button, links button.
 7. **footer finale**: the logo and the closing CTA.
@@ -126,7 +128,7 @@ Across the page: lens cursor on desktop, finger lens ~60 px above the finger on 
 - `src/three/` — canvas, scenes, shaders, models
 - `src/lib/` — hooks, motion setup, quality tiers
 - `src/data/menu.ts` — menu data
-- `public/` — shipped assets (rules in `cafe-media`)
+- `public/` — shipped assets (rules in `cafe-media`); the 3D models are in `public/models/`
 - `source-assets/` — originals, never shipped
-- `brand/` — the client's brand identity (`brand.md`) and the giraffe painting (`art/`)
+- `brand/` — the client's brand identity (`brand.md`), the giraffe painting (`art/`), the cups' print and Blender file (`print/`, `blender/`) and photos of the real cups (`refs/cups/`)
 - `CREDITS.md` — one row per external asset, component or library beyond the base stack

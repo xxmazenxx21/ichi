@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
 import { giraffeRects, type GiraffeLayer } from "@/data/giraffe-layers";
-import { cameraAt, carrotAt, DEPTH, FOV, giraffeView, HEAD_PIVOT, popAt, type GiraffeCamera } from "@/lib/giraffe-plan";
+import { cameraAt, carrotAt, DEPTH, FOV, giraffeView, HEAD_PIVOT, MOUTH, mouthNow, popAt, type GiraffeCamera } from "@/lib/giraffe-plan";
 import { stage } from "@/lib/stage";
 
 import { createPose, EAR_JOINT } from "./pose";
@@ -127,6 +127,7 @@ function shareDepth(layer: Layer, name: GiraffeLayer) {
   );
 }
 
+const mouth = new THREE.Vector3();
 const camera2d: GiraffeCamera = { x: 0, y: 0, zoom: 1, distance: 1, drift: 0 };
 
 export default function GiraffeScene({ view, phone }: { view: HTMLElement; phone: boolean }) {
@@ -186,6 +187,11 @@ export default function GiraffeScene({ view, phone }: { view: HTMLElement; phone
     }
     layers["ear-left"].mesh.rotation.z = pose.earLeft;
     layers["ear-right"].mesh.rotation.z = -pose.earRight;
+
+    mouth.set(MOUTH.x - HEAD_PIVOT.x, HEAD_PIVOT.y - MOUTH.y, front + RELIEF.head * 0.6 * relief).applyEuler(head.rotation).add(head.position);
+    mouthNow.x = mouth.x;
+    mouthNow.y = -mouth.y;
+    mouthNow.depth = mouth.z;
 
     const held = layers.carrot.mesh;
     held.position.set(carrot.x, -carrot.y, (DEPTH.carrot - DEPTH.ears) * pop + RELIEF.head * 0.6 * relief);

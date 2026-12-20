@@ -31,7 +31,7 @@ export function HeroModel({ url, onProgress }: HeroModelProps) {
   return <LookAt>{url ? <GltfModel url={url} onProgress={onProgress} /> : <PlaceholderModel />}</LookAt>;
 }
 
-// TODO(ichi): replace the cylinder with the client's model (a GLB in public/assets/models, see cafe-media §6)
+// TODO(ichi): replace the cylinder with the client's model (a GLB in public/models, see cafe-media §6)
 function PlaceholderModel() {
   const geometry = useMemo(() => new THREE.CylinderGeometry(0.56, 0.42, 1.5, 64), []);
   const material = useMemo(() => new THREE.MeshStandardMaterial({ color: 0x8e3f30, roughness: 0.55 }), []);

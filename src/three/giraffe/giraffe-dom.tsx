@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { giraffeRects, type GiraffeLayer } from "@/data/giraffe-layers";
-import { cameraAt, carrotAt, DEPTH, giraffeAssets, giraffeView, HEAD_PIVOT, popAt, project, type GiraffeCamera } from "@/lib/giraffe-plan";
+import { cameraAt, carrotAt, DEPTH, giraffeAssets, giraffeView, HEAD_PIVOT, MOUTH, mouthNow, popAt, project, type GiraffeCamera } from "@/lib/giraffe-plan";
 import { gsap } from "@/lib/gsap";
 import { stage } from "@/lib/stage";
 
@@ -87,6 +87,12 @@ export default function GiraffeDom({ section, ownLook }: { section: HTMLElement;
       const pose = step(dt);
       const carrot = carrotAt(s);
       cameraAt(s, giraffeView.reveal, w, h, seen, camera);
+
+      // the mouth turns with the head, like every item of it below
+      const reach = 60 + DEPTH.head * 0.9;
+      mouthNow.x = MOUTH.x + Math.sin(pose.yaw) * reach;
+      mouthNow.y = MOUTH.y - Math.sin(pose.pitch) * reach;
+      mouthNow.depth = DEPTH.head * pop;
 
       ITEMS.forEach((item, i) => {
         const style = pictures[i].style;

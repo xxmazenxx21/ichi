@@ -6,9 +6,10 @@ In Blender's Python console, or through the Blender MCP:
     cups["build"]()                   adds the cups to the open scene, or replaces them
     cups["export"]("/some/folder")    raw GLBs; scripts/cups/export.sh compresses them
 
-Four collections: hot (shown), iced_empty, iced_drink, iced_lite (hidden). Blender wants unique names, so here an
-object is called "hot:cup_body"; in its GLB it is just "cup_body". Everything is in metres, the
-logo faces -Y (+Z in the GLB, towards a three.js camera) and the cup stands on 0.
+One collection per GLB (SETS; only "hot" is shown): the plain cups, then the three signature drinks, each with
+a lite version for low-end phones. Blender wants unique names, so here an object is called "hot:cup_body"; in
+its GLB it is just "cup_body". Everything is in metres, the logo faces -Y (+Z in the GLB, towards a three.js
+camera) and the cup stands on 0. Every layer of a signature drink is its own object, so the page moves them one by one.
 """
 import math
 import random
@@ -18,7 +19,8 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "cups"))
@@ -30,7 +32,12 @@ PRINT = ROOT / "brand" / "print"
 CM = 0.01
 PET = 0.04  # wall thickness, cm
 RISE = g.ICED_H - 11  # everything above the print's wall keeps its size and moves with the height
-SETS = ("hot", "iced_empty", "iced_drink", "iced_lite")
+SETS = {  # collection -> its file in public/models
+    "hot": "cup-hot", "iced_empty": "cup-iced-empty", "iced_drink": "cup-iced-drink", "iced_lite": "cup-iced-lite",
+    "hot_chocolate": "cup-hot-chocolate", "hot_chocolate_lite": "cup-hot-chocolate-lite",
+    "iced_rose": "cup-iced-rose", "iced_rose_lite": "cup-iced-rose-lite",
+    "iced_matcha": "cup-iced-matcha", "iced_matcha_lite": "cup-iced-matcha-lite",
+}
 
 
 # --- profiles: lists of (radius, z) in cm -------------------------------------------------------
@@ -139,10 +146,10 @@ def hot_body(material, segments=128, rows=10):
     return new_object("cup_body", bm, material)
 
 
-def hot_rim(material, segments=128):
+def hot_rim(material, segments=128, around=24):
     w, h = 0.2, g.HOT_LIP / 2
     r, z = g.HOT_R_RIM - w, g.HOT_H - h
-    ring = [(r + w * math.cos(a), z + h * math.sin(a)) for a in (k / 24 * math.tau for k in range(25))]
+    ring = [(r + w * math.cos(a), z + h * math.sin(a)) for a in (k / around * math.tau for k in range(around + 1))]
     bm = bmesh.new()
     lathe(bm, ring, segments)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
@@ -311,11 +318,11 @@ def smoothstep(a, b, x):
 
 
 def shaded(ob, value):
-    """Write a grey per vertex; the material multiplies its colour by it (COLOR_0 in the GLB)."""
+    """Write a grey or a linear colour per vertex; the material multiplies its own by it (COLOR_0 in the GLB)."""
     attr = ob.data.color_attributes.new("shade", "FLOAT_COLOR", "POINT")
     for v, c in zip(ob.data.vertices, attr.data):
         g_ = value(v.co) if callable(value) else value[v.index]
-        c.color = (g_, g_, g_, 1)
+        c.color = (*g_[:3], 1) if hasattr(g_, "__len__") else (g_, g_, g_, 1)
     return ob
 
 
@@ -327,16 +334,17 @@ CUBES = [((34, 2.4, 9.1), 2.2, (10, -8, 20)), ((107, 2.42, 9.3), 2.15, (-12, 10,
          ((-84, 2.8, 7.0), 2.15, (-12, 16, -70)), ((172, 2.75, 6.9), 2.0, (12, -14, 8))]
 
 
-def ice(material, cuts=13):
+def ice(material, cuts=13, cubes=CUBES, colour=None, lift=RISE, gap=0.05):
     """Rounded cubes in one mesh. They are opaque on purpose: three.js draws the clear cup from a
     picture of the opaque objects, so glassy ice inside it would not be drawn at all. The light
-    edges and darker faces of real ice are in the vertex shade instead."""
-    wall = inset(CUP, 0.05)
+    edges and darker faces of real ice are in the vertex shade instead.
+    colour: (point in cm, shade 0..1) -> linear colour, for ice that takes the drink's tint."""
+    wall = inset(CUP, gap)
     rng = random.Random(1)
     bm = bmesh.new()
     shades = []
-    for (angle, out, up), size, turn in CUBES:
-        centre = Vector((out * math.sin(math.radians(angle)), -out * math.cos(math.radians(angle)), up + RISE))
+    for (angle, out, up), size, turn in cubes:
+        centre = Vector((out * math.sin(math.radians(angle)), -out * math.cos(math.radians(angle)), up + lift))
         cube = bmesh.new()
         bmesh.ops.create_cube(cube, size=2.0)
         bmesh.ops.subdivide_edges(cube, edges=cube.edges, cuts=cuts, use_grid_fill=True)
@@ -359,13 +367,195 @@ def ice(material, cuts=13):
                 p.x, p.y = p.x * limit / r, p.y * limit / r
             v.co = p * CM
             cloud = 0.05 * math.sin(4.1 * p.x + 2.3 * p.z) * math.sin(3.7 * p.y - 1.9 * p.z)
-            shades.append(0.58 + 0.42 * smoothstep(0.55, 0.97, near) + cloud * (1 - near))
+            shade = min(1.0, 0.58 + 0.42 * smoothstep(0.55, 0.97, near) + cloud * (1 - near))
+            shades.append(colour(p, shade) if colour else shade)
         mesh = bpy.data.meshes.new("cube")
         cube.to_mesh(mesh)
         cube.free()
         bm.from_mesh(mesh)
         bpy.data.meshes.remove(mesh)
-    return shaded(new_object("ice", bm, material, sharp=180), [min(1.0, v) for v in shades])
+    return shaded(new_object("ice", bm, material, sharp=180), shades)
+
+
+# --- the signature drinks ---------------------------------------------------------------------------
+# Colours and layers from reference photos of the same drinks; only colours were taken from them.
+# A layer is a closed slice of the cup. Where two layers meet both carry the same colour, so the blend is soft
+# although they are two objects.
+BREW = (0.44, 11.4)  # cm: the drink's floor and its surface, just under the lid
+
+
+def ramp(stops, v):
+    """A colour from [(value, "#hex"), ...], eased between the stops, in linear light."""
+    for (a, ca), (b, cb) in zip(stops, stops[1:]):
+        if v <= b:
+            return Vector(linear(ca)[:3]).lerp(Vector(linear(cb)[:3]), smoothstep(a, b, v))
+    return Vector(linear(stops[-1][1])[:3])
+
+
+def wisps(p, scale=0.5, octaves=4):
+    """Soft cloud, about -1..1, stretched sideways like milk that has not mixed yet."""
+    return noise.fractal(Vector((p.x * scale, p.y * scale, p.z * scale * 1.9)), 0.9, 2.1, octaves)
+
+
+def layer(name, material, z0, z1, colour, segments, rows, rings=0, bumps=()):
+    """A slice of the drink from z0 to z1 (cm). rings > 0: its top is the drink's surface, with a meniscus.
+    bumps: (angle, out, radius, height) where something under the surface pushes it up."""
+    wall = inset(CUP, 0.09)
+    side = [(radius_at(wall, z) if z > 0.8 else 2.55 + 0.5 * smoothstep(z0, 0.8, z), z)
+            for z in (z0 + (z1 - z0) * k / rows for k in range(rows + 1))]
+    r = side[-1][0]
+    if rings:
+        top = [(r, z1 + 0.06), (r - 0.05, z1 + 0.02)] + [((r - 0.14) * (1 - k / rings), z1) for k in range(rings + 1)]
+    else:
+        top = [(r * 0.5, z1), (0, z1)]
+    bm = bmesh.new()
+    lathe(bm, [(0, z0), *side, *top], segments)
+    for v in bm.verts:
+        p = v.co / CM
+        if rings and p.z > z1 - 1e-4 and math.hypot(p.x, p.y) < r - 0.1:
+            for angle, out, size, height in bumps:
+                a = math.radians(angle)
+                d = math.hypot(p.x - out * math.sin(a), p.y + out * math.cos(a)) / size
+                v.co.z += height * math.exp(-d * d * 1.6) * CM
+    return shaded(new_object(name, bm, material, sharp=50), lambda p: colour(p / CM))
+
+
+ROSE = 8.6  # cm: the pink foam is the top quarter
+ROSE_BUMPS = ((35, 2.2, 1.05, 0.3), (150, 2.0, 1.15, 0.34), (255, 2.35, 1.0, 0.26))
+
+
+def rose_colour(p):
+    z = p.z + 0.16 * wisps(p, 0.8)
+    r = math.hypot(p.x, p.y)
+    if p.z > BREW[1] - 0.03 and r < 4.1:  # the surface: pale foam, pinker where the ice is under it
+        c = Vector(linear("#fbdfe3")[:3])
+        for angle, out, size, _ in ROSE_BUMPS:
+            a = math.radians(angle)
+            d = math.hypot(p.x - out * math.sin(a), p.y + out * math.cos(a)) / size
+            c = c.lerp(Vector(linear("#eeb0b9")[:3]), 0.75 * math.exp(-d * d * 2.2))
+        return c.lerp(Vector(linear("#f6ccd2")[:3]), max(0, min(1, 0.5 + 0.9 * wisps(p, 0.9))) * 0.45)
+    return ramp([(0.4, "#d3a685"), (4, "#cb9f80"), (ROSE - 0.9, "#c99c80"), (ROSE, "#dca79d"),
+                 (ROSE + 0.45, "#ecb0b6"), (BREW[1], "#f3c4ca")], z)
+
+
+# a cube at the wall faces it and is pushed well into it: its whole face flattens on the plastic (a face
+# that only just reaches it shows as a thin slit). Under the foam the cubes only push it up
+ROSE_ICE = [((-38, 3.4, 8.5), 1.5, (4, 9, -38)), ((47, 3.35, 7.5), 1.5, (-6, -8, 47)),
+            ((128, 3.4, 8.2), 1.5, (5, 8, 128)), ((215, 3.35, 7.4), 1.5, (-5, -9, 215)),
+            ((150, 2.0, 10.35), 1.7, (14, 10, 25)), ((255, 2.35, 10.3), 1.6, (-16, 12, 60))]
+
+
+def rose_ice_colour(p, shade):
+    drink_ = rose_colour(Vector((p.x, p.y, min(p.z, BREW[1] - 0.1))))
+    return drink_ * (0.72 + 0.32 * shade)
+
+
+MATCHA = 5.6  # cm: where the matcha object ends and the milk object begins; the colours meet around it
+
+
+def matcha_colour(p):
+    r = math.hypot(p.x, p.y)
+    if p.z > BREW[1] - 0.03 and r < 4.1:  # the surface: a fine, bright froth, darker swirls
+        k = max(0, min(1, 0.5 + 1.1 * wisps(p, 0.45)))
+        return Vector(linear("#a9b95a")[:3]).lerp(Vector(linear("#8aa040")[:3]), k * 0.8)
+    # the green sinks into the milk in tongues
+    z = p.z + 1.15 * wisps(p, 0.34) * smoothstep(9.6, 7.0, p.z) * smoothstep(1.5, 4.5, p.z)
+    return ramp([(0.4, "#f3f1ec"), (3.9, "#f5f4ee"), (5.3, "#dfe5cf"), (6.5, "#a3b884"), (7.8, "#6c8a45"),
+                 (9.3, "#557434"), (10.3, "#617f3a"), (10.75, "#8ea24e"), (BREW[1], "#a0b058")], z)
+
+
+MATCHA_ICE = [((20, 1.9, 10.98), 2.1, (24, 18, 30)), ((118, 2.1, 10.85), 2.2, (-10, 14, 110)),
+              ((205, 2.0, 10.9), 2.15, (16, -20, 215)), ((292, 2.25, 10.9), 2.1, (-18, 10, 262)),
+              ((-36, 3.45, 9.1), 1.6, (4, 9, -36)), ((43, 3.4, 8.4), 1.6, (-6, -8, 43)),
+              ((140, 3.4, 8.8), 1.6, (5, 8, 140)), ((222, 3.35, 8.0), 1.6, (-5, -9, 222))]
+
+
+def matcha_ice_colour(p, shade):
+    if p.z < BREW[1] - 0.2:
+        return matcha_colour(p) * (0.72 + 0.34 * shade)
+    # clear ice standing in matcha: olive through the faces, pale on the edges
+    return Vector(linear("#76884a")[:3]).lerp(Vector(linear("#c2d092")[:3]), smoothstep(0.5, 1.05, shade)) * (
+        0.82 + 0.18 * smoothstep(BREW[1] - 0.2, BREW[1] + 0.9, p.z))
+
+
+SIP = g.HOT_H - 1.0  # cm: the hot chocolate stands 1 cm under the rim
+
+
+def sip_radius(z):
+    top = g.HOT_H - g.HOT_LIP / 2
+    return 2.86 + (4.1 - 2.86) * (z - 0.9) / (top - 0.9)
+
+
+def chocolate(material, segments=96, rings=22):
+    r = sip_radius(SIP)
+    profile = [(r - 0.02, SIP - 0.5), (r + 0.02, SIP + 0.07), (r - 0.06, SIP + 0.025)]
+    profile += [((r - 0.16) * (1 - k / rings), SIP) for k in range(rings + 1)]
+    bm = bmesh.new()
+    lathe(bm, profile, segments)
+
+    def colour(p):
+        p = p / CM
+        edge = smoothstep(r - 0.75, r - 0.1, math.hypot(p.x, p.y) + 0.35 * wisps(p, 1.1))  # a thin froth at the wall
+        c = Vector(linear("#3a1a0f")[:3]).lerp(Vector(linear("#4d2415")[:3]), max(0, min(1, 0.5 + wisps(p, 0.6))))
+        return c.lerp(Vector(linear("#7a4527")[:3]), 0.8 * edge)
+    return shaded(new_object("chocolate", bm, material, sharp=50), colour)
+
+
+# angle, cm out, radius, height, tilt and roll in degrees, how far the middle floats above the surface
+MALLOWS = [((15, 0.25), 0.92, 1.2, (12, 8, 40), 0.22), ((62, 2.45), 0.95, 1.25, (-16, 14, 75), 0.2),
+           ((130, 2.5), 0.9, 1.15, (78, 10, 20), 0.28), ((196, 2.4), 0.96, 1.2, (10, -18, 130), 0.2),
+           ((262, 2.5), 0.92, 1.25, (-74, 16, 215), 0.3), ((328, 2.42), 0.94, 1.15, (18, 12, 300), 0.18)]
+
+
+def marshmallows(material, segments=32, steps=5):
+    """Six soft cylinders, a little squashed, half sunk. The chocolate stains them where they touch it."""
+    bm = bmesh.new()
+    for (angle, out), r, h, turn, up in MALLOWS:
+        soft = rounded([(0, -h / 2), (r, -h / 2), (r, h / 2), (0, h / 2)], 0.36, steps=steps)
+        soft = [(0, -h / 2), (r * 0.35, -h / 2), *soft[1:-1], (r * 0.35, h / 2), (0, h / 2)]
+        one = bmesh.new()
+        lathe(one, soft, segments)
+        a = math.radians(angle)
+        place = Matrix.Translation(Vector((out * math.sin(a), -out * math.cos(a), SIP + up)) * CM)
+        spin = Euler([math.radians(t) for t in turn]).to_matrix().to_4x4()
+        for v in one.verts:
+            p = v.co / CM
+            bulge = 1 + 0.05 * math.cos(p.z / h * math.pi) + 0.03 * noise.noise(p * 1.3 + Vector((angle, 0, 0)))
+            v.co = Vector((p.x * bulge * 1.04, p.y * bulge * 0.97, p.z * (0.95 + 0.04 * noise.noise(p + Vector((0, angle, 0)))))) * CM
+        bmesh.ops.transform(one, matrix=place @ spin, verts=one.verts)
+        mesh = bpy.data.meshes.new("mallow")
+        one.to_mesh(mesh)
+        one.free()
+        bm.from_mesh(mesh)
+        bpy.data.meshes.remove(mesh)
+
+    def colour(p):
+        p = p / CM
+        stain = smoothstep(SIP + 0.32, SIP + 0.02, p.z + 0.12 * wisps(p, 1.6))
+        return Vector(linear("#fbf5ec")[:3]).lerp(Vector(linear("#b98a6a")[:3]), 0.85 * stain)
+    return shaded(new_object("marshmallows", bm, material, sharp=180), colour)
+
+
+def cocoa(material, mallows, count=420):
+    """A light dusting: flat grains lying on the marshmallows and the chocolate."""
+    rng = random.Random(3)
+    tree = BVHTree.FromPolygons([v.co for v in mallows.data.vertices], [tuple(p.vertices) for p in mallows.data.polygons])
+    bm = bmesh.new()
+    r = sip_radius(SIP) - 0.25
+    for _ in range(count):
+        a, out = rng.uniform(0, math.tau), r * math.sqrt(rng.random())
+        x, y = out * math.sin(a), -out * math.cos(a)
+        if noise.noise(Vector((x * 0.7, y * 0.7, 4))) < rng.uniform(-0.55, 0.25):  # shaken, not sprayed
+            continue
+        hit, normal, _, _ = tree.ray_cast(Vector((x * CM, y * CM, (SIP + 3) * CM)), Vector((0, 0, -1)))
+        if hit is None or hit.z < SIP * CM:
+            hit, normal = Vector((x, y, SIP)) * CM, Vector((0, 0, 1))
+        size = rng.uniform(0.013, 0.042) * CM
+        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=Matrix.Translation(hit)
+                                   @ normal.to_track_quat("Z", "Y").to_matrix().to_4x4()
+                                   @ Matrix.Rotation(rng.uniform(0, 6), 4, "Z")
+                                   @ Matrix.Diagonal((size * rng.uniform(0.8, 1.5), size, size * 0.55, 1)))
+    return new_object("cocoa", bm, material, sharp=180)
 
 
 # --- materials --------------------------------------------------------------------------------------
@@ -424,17 +614,51 @@ def build():
     white = material("print", both_sides=True, Roughness=0.5, Emission_Color=(1, 1, 1, 1), Emission_Strength=0.22)
     coffee = material("drink", "#c08a5c", shade=True, Roughness=0.2)
     frozen = material("ice", "#efe0cd", shade=True, Roughness=0.05)
+    # the signature drinks: the colours are in the vertices
+    liquid = material("liquid", shade=True, Roughness=0.3)
+    foam = material("foam", shade=True, Roughness=0.6)
+    cubes = material("ice-tinted", shade=True, Roughness=0.06)
+    # glossy, but not a mirror: a whole light card in it would turn it grey
+    dark = material("chocolate", shade=True, Roughness=0.2, Specular_IOR_Level=0.16)
+    soft = material("marshmallow", shade=True, Roughness=0.8)
+    dust = material("cocoa", "#5a3018", Roughness=0.95)
+
+    def hot_chocolate(low):
+        cup = [hot_body(wrap, 64, 6), hot_rim(paper, 64, 12), hot_inner(paper, 64)] if low else \
+            [hot_body(wrap), hot_rim(paper), hot_inner(paper)]
+        mallows = marshmallows(soft, *((18, 3) if low else (36, 5)))
+        return [*cup, chocolate(dark, *((56, 8) if low else (112, 24))), mallows, cocoa(dust, mallows, 260 if low else 800)]
+
+    def clear_cup(low):
+        return [iced_cup(lite, 64, thin=True), lid(lite, 160, thin=True), iced_print(white, 5, 0.4)] if low else \
+            [iced_cup(pet), lid(pet), iced_print(white)]
+
+    def iced_rose(low):
+        n = 64 if low else 112
+        return [*clear_cup(low), layer("latte", liquid, BREW[0], ROSE, rose_colour, n, 18 if low else 36),
+                layer("foam", foam, ROSE, BREW[1], rose_colour, n, 10 if low else 18, 12 if low else 26, ROSE_BUMPS),
+                ice(cubes, 5 if low else 9, ROSE_ICE, rose_ice_colour, 0, 0.05)]
+
+    def iced_matcha(low):
+        n = 72 if low else 128
+        return [*clear_cup(low), layer("milk", liquid, BREW[0], MATCHA, matcha_colour, n, 14 if low else 30),
+                layer("matcha", liquid, MATCHA, BREW[1], matcha_colour, n, 20 if low else 40, 10 if low else 24),
+                ice(cubes, 6 if low else 11, MATCHA_ICE, matcha_ice_colour, 0, 0.05)]
+
     made = {
         "hot": [hot_body(wrap), hot_rim(paper), hot_inner(paper)],
         "iced_empty": [iced_cup(pet), lid(pet), iced_print(white)],
         "iced_drink": [iced_cup(pet), lid(pet), iced_print(white), drink(coffee), ice(frozen)],
         "iced_lite": [iced_cup(lite, 64, thin=True), lid(lite, 160, thin=True), iced_print(white, 5, 0.4),
                       drink(coffee, 64), ice(frozen, 8)],
+        "hot_chocolate": hot_chocolate(False), "hot_chocolate_lite": hot_chocolate(True),
+        "iced_rose": iced_rose(False), "iced_rose_lite": iced_rose(True),
+        "iced_matcha": iced_matcha(False), "iced_matcha_lite": iced_matcha(True),
     }
     for name in SETS:
         coll = bpy.data.collections.new(name)
         scene.collection.children.link(coll)
-        coll.hide_viewport = coll.hide_render = name != "hot"  # all four stand on the same spot
+        coll.hide_viewport = coll.hide_render = name != "hot"  # they all stand on the same spot
         for ob in made[name]:
             ob.name = f"{name}:{re.sub(r'[.]\d+$', '', ob.data.name)}"
             ob.data.name = ob.name
@@ -446,9 +670,7 @@ def export(folder):
     """One raw GLB per collection, with the plain object names."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    files = {"hot": "cup-hot", "iced_empty": "cup-iced-empty", "iced_drink": "cup-iced-drink",
-             "iced_lite": "cup-iced-lite"}
-    for name, file in files.items():
+    for name, file in SETS.items():
         coll = bpy.data.collections[name]
         hidden, coll.hide_viewport = coll.hide_viewport, False
         obs = list(coll.objects)

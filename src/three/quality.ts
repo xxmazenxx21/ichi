@@ -43,7 +43,7 @@ export function levelSettings(level: QualityLevel, phone: boolean): LevelSetting
   return { dpr: phone ? Math.min(desktopMax, 1.5) : desktopMax, finish: level >= 2 };
 }
 
-// TODO(ichi): `${import.meta.env.BASE_URL}assets/models/<name>.glb` and its -mobile version
+// TODO(ichi): `${import.meta.env.BASE_URL}models/<name>.glb` and its -mobile version
 const MODEL: { desktop: string | null; phone: string | null } = { desktop: null, phone: null };
 
 /** `?quality=low|mid|high` forces a level (QA: compare tiers on one machine) */

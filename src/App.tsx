@@ -68,10 +68,10 @@ function Page() {
         </a>
         <main tabIndex={-1}>
           <Giraffe />
+          <Signature />
           <Hero />
           <Pour introDone={!introOpen} />
           <Story />
-          <Signature />
           <MenuTeaser />
           <Visit />
         </main>

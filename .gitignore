@@ -30,6 +30,10 @@ dist-ssr
 # Blender backups
 *.blend1
 
+# Photos of another café's drinks: reference only, never committed, never on the site
+brand/refs/drinks/
+brand/drinks/
+
 # Large source clips: keep them out of git
 source-assets/video/
 

@@ -265,6 +265,11 @@
   pointer-events: none;
 }
 
+/* on low tiers the giraffe is images: the canvas passes in front of them while the cup is in its mouth
+   (signature.tsx) */
+.stage-canvas[data-over] {
+  z-index: 1;
+}
 .stage-view {
   position: absolute;
   inset: 0;
@@ -332,6 +337,43 @@
     pointer-events: none;
   }
 
+  /* without WebGL: the still cup, its rim behind the muzzle */
+  .giraffe-cup-slot .drinks-still-cup {
+    position: absolute;
+    inset-block-start: 12px;
+    inset-inline-start: -24px;
+    width: 148px;
+    mask-image: radial-gradient(54px 55px at 50% 0, transparent 98%, #000 100%);
+  }
+  .giraffe-line {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    margin: 0;
+    /* the neck's pattern runs under it: the painting's own ground, rising out of the edge */
+    padding-block: 6rem calc(100lvh - 100svh + max(1.75rem, 5svh));
+    padding-inline: 1.25rem;
+    background: linear-gradient(to top, #561d16 0%, rgb(86 29 22 / 0.94) 48%, rgb(86 29 22 / 0) 100%);
+    color: var(--color-white);
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 1rem + 1.1vw, 2rem);
+    letter-spacing: -0.02em;
+    text-align: center;
+    text-wrap: balance;
+    opacity: 0;
+  }
+  /* wide: the cup reaches the bottom edge, so the line stands beside it */
+  @media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+    .giraffe-line {
+      inset-inline: 64% 4%;
+      inset-block-end: 24svh;
+      padding: 0;
+      background: none;
+      font-size: clamp(1.75rem, 2.6vw, 2.75rem);
+      line-height: 1.1;
+      text-align: start;
+    }
+  }
   /* the layers are in, in exactly the same place */
   .giraffe-poster {
     transition: opacity 0.35s linear;
@@ -361,6 +403,248 @@
     width: min(102vw, 72svh);
     max-width: none;
     height: auto;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   2 · the signature drinks (src/components/sections/signature.tsx, choreography in
+   src/lib/drinks-plan.ts): a tall section with a sticky 100lvh stage. It overlaps the giraffe's
+   end and sits above it; the canvas draws its cup over the painting.
+   -------------------------------------------------------------------------- */
+
+@layer components {
+  .drinks {
+    position: relative;
+    z-index: 2;
+    height: calc(var(--drinks-run) * 1svh + 100lvh);
+    margin-block-start: calc(var(--drinks-overlap) * -1svh - 100lvh);
+    /* the giraffe under it keeps its drags; the link takes its own taps */
+    pointer-events: none;
+  }
+  /* the section's maroon, behind the canvas (-1): it starts where the painting ends */
+  .giraffe:has(+ .drinks)::after {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    /* this section's height less what it shares with the giraffe: --drinks-run and --drinks-overlap,
+       set on the giraffe too (giraffe.tsx) */
+    height: calc((var(--drinks-run) - var(--drinks-overlap)) * 1svh);
+    background: var(--color-maroon);
+  }
+  .drinks-stage {
+    position: sticky;
+    inset-block-start: 0;
+    height: 100lvh;
+    overflow: clip;
+    contain: strict;
+  }
+  .drinks-fold {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: 100svh;
+    visibility: hidden;
+  }
+  .drinks-view {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* portrait: the cup, then the words under it */
+  .drinks-layout {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: 100svh;
+    color: var(--color-white);
+  }
+  .drinks-cup {
+    position: absolute;
+    inset-block-start: 17%;
+    inset-inline: 8%;
+    height: 48%;
+  }
+  .drinks-list {
+    position: absolute;
+    inset-inline: clamp(1.25rem, 6vw, 4rem);
+    inset-block-start: 70%;
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .drinks-item {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 1.25rem;
+  }
+  .drinks-kanji {
+    width: clamp(5.25rem, 25vw, 9rem);
+    aspect-ratio: 1;
+  }
+  .drinks-words > * {
+    margin: 0;
+  }
+  .drinks-reading {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--color-cream);
+  }
+  .drinks-name {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 7.4vw, 3rem);
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  .drinks-line {
+    padding-block-start: 0.5rem;
+    font-size: clamp(1rem, 0.5vw + 0.9rem, 1.25rem);
+    line-height: 1.4;
+    color: var(--color-cream);
+    text-wrap: pretty;
+  }
+  /* until the timeline has them */
+  .drinks :is(.drinks-kanji, .drinks-reading, .drinks-name, .drinks-line, .drinks-menu) {
+    opacity: 0;
+  }
+  .drinks-menu {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    padding-inline: 1.6rem;
+    border-radius: 999px;
+    background: var(--color-mustard);
+    color: var(--color-ink);
+    font-weight: 600;
+    text-decoration: none;
+    pointer-events: auto;
+    transition: background-color 0.2s var(--ease-ui);
+  }
+  .drinks-menu:hover {
+    background: var(--color-cream);
+  }
+  .drinks-menu:focus-visible {
+    outline-color: var(--color-white);
+  }
+  .drinks .drinks-menu {
+    position: absolute;
+    inset-inline-start: clamp(1.25rem, 6vw, 4rem);
+    inset-block-end: max(1.25rem, env(safe-area-inset-bottom), 3.5svh);
+  }
+
+  /* wide: the cup, and the words beside it */
+  @media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
+    .drinks-cup {
+      inset-block-start: 21%;
+      inset-inline: 10% 52%;
+      height: 60%;
+    }
+    .drinks-list {
+      inset-inline: 54% 5%;
+      inset-block: 0;
+      align-items: center;
+    }
+    .drinks-item {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1.5rem;
+    }
+    .drinks-kanji {
+      width: clamp(9rem, 34svh, 18rem);
+      /* the strokes start inside the square: line them up with the words */
+      margin-inline-start: -0.5rem;
+    }
+    .drinks-reading {
+      font-size: 1.25rem;
+    }
+    .drinks-name {
+      font-size: clamp(2.25rem, 4.4vw, 4.5rem);
+    }
+    .drinks .drinks-menu {
+      inset-inline-start: 54%;
+      inset-block-end: 8svh;
+    }
+  }
+
+  /* a phone on its side: the words keep clear of the link */
+  @media (min-aspect-ratio: 1/1) and (max-height: 32rem) {
+    .drinks-list {
+      inset-block: 0.75rem 4.75rem;
+    }
+    .drinks-item {
+      row-gap: 0.25rem;
+    }
+    .drinks-kanji {
+      width: min(30svh, 8rem);
+    }
+    .drinks-name {
+      font-size: clamp(1.75rem, 4vw, 2.25rem);
+    }
+    .drinks-line {
+      padding-block-start: 0.25rem;
+    }
+    .drinks .drinks-menu {
+      inset-block-end: 1rem;
+    }
+  }
+
+  /* reduced motion, no WebGL: three still cups */
+  .drinks-still {
+    display: grid;
+    justify-items: center;
+    gap: 3.5rem;
+    padding-block: clamp(4rem, 12svh, 8rem);
+    padding-inline: clamp(1.25rem, 5vw, 5rem);
+    background: var(--color-maroon);
+    color: var(--color-white);
+  }
+  .drinks-still-list {
+    display: grid;
+    gap: 4.5rem clamp(1.5rem, 4vw, 4rem);
+    width: 100%;
+    max-width: 76rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .drinks-still-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1.5rem 1.25rem;
+  }
+  .drinks-still-cup {
+    display: block;
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(56vw, 15rem);
+  }
+  .drinks-still-cup img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  @media (min-width: 48rem) {
+    .drinks-still-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .drinks-still-item {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+    }
+    .drinks-still-cup {
+      width: min(100%, 15rem);
+    }
+    .drinks-still .drinks-kanji {
+      width: 5.5rem;
+    }
+    .drinks-still .drinks-name {
+      font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+    }
   }
 }
 

@@ -1,10 +1,13 @@
 import { lazy, Suspense, useRef, useState, type CSSProperties } from "react";
 
 import { framedWidths, giraffeRects } from "@/data/giraffe-layers";
+import { DrinkStill } from "@/components/drink-still";
 import { framedSizes, framedSrcSet, giraffeAlt } from "@/data/giraffe-poster";
+import { featuredDrinks } from "@/data/menu";
 import { bootProgress } from "@/lib/boot-progress";
 import { FIRST_FRAME_TASK } from "@/lib/boot-tasks";
-import { cameraAt, DEPTH, FACE, GIRAFFE_RUN, giraffeAssets, giraffeView, MOUTH, popAt, project, type GiraffeCamera } from "@/lib/giraffe-plan";
+import { DRINKS_FROM, DRINKS_RUN } from "@/lib/drinks-plan";
+import { cameraAt, carrotAt, DEPTH, FACE, GIRAFFE_RUN, giraffeAssets, giraffeView, MOUTH, mouthNow, popAt, project, TRADE_LINE, type GiraffeCamera } from "@/lib/giraffe-plan";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { lookFrom } from "@/lib/look-from";
 import { scrub } from "@/lib/motion-tokens";
@@ -23,7 +26,8 @@ const FRAMED = { width: fx1 - fx0, height: fy1 - fy0 };
  * The intro hands over here: its maroon is the painting's ground, the camera pulls back
  * and the frame appears (intro.tsx tweens giraffeView.reveal). Then, with the scroll: the
  * layers part, the giraffe looks at the visitor, the camera goes down its neck until the
- * porcelain fills the screen, comes back up to the mouth, and the carrot slides out.
+ * porcelain fills the screen, comes back up to the mouth, and the carrot is traded for a cup:
+ * the drinks section's own 3D (signature.tsx), which overlaps this section's end.
  *
  * A tall section with a sticky stage and ONE scrubbed timeline that writes the position
  * (giraffeView.s); the choreography is src/lib/giraffe-plan.ts. The framed painting (one
@@ -103,7 +107,15 @@ function GiraffeScrub() {
 
       gsap.timeline({
         scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: scrub.scene },
-      }).to(giraffeView, { s: GIRAFFE_RUN, duration: 1, ease: "none" });
+      })
+        .to(giraffeView, { s: GIRAFFE_RUN, duration: GIRAFFE_RUN, ease: "none" }, 0)
+        .fromTo(
+          el.querySelector(".giraffe-line"),
+          { opacity: 0, y: 14 },
+          { opacity: 1, y: 0, duration: TRADE_LINE.to - TRADE_LINE.from, ease: "power2.out" },
+          TRADE_LINE.from,
+        )
+        .to(el.querySelector(".giraffe-line"), { opacity: 0, duration: GIRAFFE_RUN - TRADE_LINE.out, ease: "none" }, TRADE_LINE.out);
 
       let w = 0;
       let h = 0;
@@ -112,6 +124,7 @@ function GiraffeScrub() {
       const camera: GiraffeCamera = { x: 0, y: 0, zoom: 1, distance: 1, drift: 0 };
       const at = { x: 0, y: 0 };
       let drawn = "";
+      const cup = slot.querySelector<HTMLElement>(".drinks-still-cup");
 
       const place = () => {
         if (!w) return;
@@ -131,7 +144,10 @@ function GiraffeScrub() {
           const scale = project(camera, w, h, fx0, fy0, 0, at) / posterZoom;
           poster.style.transform = `translate3d(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
         }
-        const size = project(camera, w, h, MOUTH.x, MOUTH.y, DEPTH.head * popAt(s), at) * MOUTH.width;
+        if (!cup) return;
+        // the still cup, where the 3D one cannot be drawn: in from the other side as the carrot leaves
+        const size = project(camera, w, h, mouthNow.x, mouthNow.y, DEPTH.head * popAt(s), at) * MOUTH.width;
+        cup.style.transform = `translate(${(1050 + carrotAt(s).x) * (100 / MOUTH.width)}px, 0)`;
         slot.style.transform = `translate3d(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${(size / 100).toFixed(4)})`;
       };
 
@@ -170,7 +186,8 @@ function GiraffeScrub() {
         giraffeView.s = 0;
       };
     },
-    { scope: sectionRef },
+    // the slot only holds a cup without the 3D
+    { scope: sectionRef, dependencies: [noStage], revertOnUpdate: true },
   );
 
   return (
@@ -181,7 +198,14 @@ function GiraffeScrub() {
       className="giraffe"
       // poster → live (3D) or dom (images)
       data-giraffe={noStage && giraffe === "live" ? "images" : giraffe}
-      style={{ "--giraffe-run": GIRAFFE_RUN } as CSSProperties}
+      style={
+        {
+          "--giraffe-run": GIRAFFE_RUN,
+          // the drinks' maroon is painted from here, behind the canvas (index.css)
+          "--drinks-run": DRINKS_RUN,
+          "--drinks-overlap": GIRAFFE_RUN - DRINKS_FROM,
+        } as CSSProperties
+      }
     >
       <Heading />
       <div className="giraffe-stage">
@@ -197,9 +221,12 @@ function GiraffeScrub() {
             <GiraffeDom section={section} ownLook={noStage} />
           </Suspense>
         ) : null}
-        {/* TODO(ichi): cup — the empty place in the giraffe's mouth, kept on it every frame in
-            every renderer (100 px wide = the mouth). The ichi cup of the drinks section goes here. */}
-        <div className="giraffe-cup-slot" data-slot="cup" aria-hidden="true" />
+        {/* the giraffe's mouth, followed every frame (100 px wide = the mouth). The cup in it is the
+            drinks section's 3D one (src/three/drinks); without WebGL, its still */}
+        <div className="giraffe-cup-slot" data-slot="cup" aria-hidden="true">
+          {noStage ? <DrinkStill model={featuredDrinks[0].featured.model} alt="" /> : null}
+        </div>
+        <p className="giraffe-line">Traded the carrot. Obviously.</p>
       </div>
     </section>
   );

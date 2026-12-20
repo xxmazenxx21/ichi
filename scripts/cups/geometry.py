@@ -2,15 +2,14 @@
 
 Centimetres. z = 0 is the table, the logo faces -Y (angle 0), angles grow towards the viewer's right.
 
-The sizes are the standard 12 oz ones the brief gives ("about" 11 and 10.5 cm tall). Solved from the
-reference photos (brand/refs/cups) the photographed cups are taller: 12.0 cm hot, 12.7 cm iced, at the
-same diameters. So both heights sit at the top of "about". To match the photos outright, change
-HOT_H and ICED_H here, then run print.py and build.py again.
+12 oz cups. The heights are the photographed cups' own, solved from the reference photos (brand/refs/cups)
+at the standard diameters: 12.0 cm hot, 12.7 cm iced. To change one, edit HOT_H or ICED_H here, then run
+print.py and build.py again.
 """
 from math import atan2, cos, hypot, pi, sin
 
 # --- hot: 12 oz double-wall paper cup -------------------------------------------------
-HOT_H = 11.5  # to the crown of the rolled rim
+HOT_H = 12.0  # to the crown of the rolled rim
 HOT_R_RIM = 4.5  # 9 cm across the rim
 HOT_R_BASE = 3.0  # 6 cm across the base
 HOT_LIP = 0.42  # height of the rolled rim
@@ -20,7 +19,7 @@ WRAP_Z0, WRAP_R0 = 1.15, 3.24
 WRAP_Z1, WRAP_R1 = HOT_H - HOT_LIP + 0.06, 4.2
 
 # --- iced: 12 oz clear PET cup --------------------------------------------------------
-ICED_H = 11.0  # to the lip, without the lid
+ICED_H = 12.7  # to the lip, without the lid
 ICED_R_LIP = 4.9  # 9.8 cm across the lip
 ICED_R_BASE = 3.0  # 6 cm across the base
 # the plain wall that carries the print, between the stacking ledge and the lower rib

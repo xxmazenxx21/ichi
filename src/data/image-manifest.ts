@@ -3,28 +3,6 @@
 
 export type ImageVariant = { width: number; height: number };
 
-export const productImages = {
-  "item-01": [{ width: 480, height: 679 }],
-  "item-02": [{ width: 480, height: 695 }],
-  "item-03": [{ width: 480, height: 671 }],
-  "item-04": [{ width: 480, height: 669 }],
-  "item-05": [{ width: 480, height: 793 }],
-  "item-06": [{ width: 480, height: 785 }],
-  "item-07": [{ width: 480, height: 786 }],
-  "item-08": [{ width: 480, height: 776 }],
-  "item-09": [{ width: 480, height: 781 }],
-  "item-10": [{ width: 480, height: 783 }],
-  "item-11": [{ width: 480, height: 779 }],
-  "item-12": [{ width: 480, height: 786 }],
-  "item-13": [{ width: 480, height: 763 }],
-  "item-14": [{ width: 480, height: 827 }],
-  "item-15": [{ width: 480, height: 777 }],
-  "item-16": [{ width: 480, height: 813 }],
-  "item-17": [{ width: 480, height: 673 }],
-} as const satisfies Record<string, readonly ImageVariant[]>;
-
-export type ProductImageSlug = keyof typeof productImages;
-
 export const posterImages = {
   "hero-stack": [{ width: 480, height: 600 }, { width: 720, height: 900 }, { width: 1080, height: 1350 }],
   "hero-split": [{ width: 720, height: 720 }, { width: 1080, height: 1080 }, { width: 1440, height: 1440 }],

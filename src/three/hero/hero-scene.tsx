@@ -4,7 +4,6 @@ import { Suspense, useEffect, useRef } from "react";
 import { scrollState } from "@/lib/scroll-state";
 
 import { Finish } from "../finish";
-import { pourLink } from "../pour-link";
 import { StageLights } from "../stage-lights";
 import { HeroCamera } from "./hero-camera";
 import { HeroModel } from "./hero-model";
@@ -70,9 +69,7 @@ export function HeroScene(props: HeroSceneProps) {
   // step, not the long gap since the warm-up frame under the intro
   const wasActive = useRef(false);
 
-  useFrame((state, delta) => {
-    // the pour's lens covers the whole screen: nothing of the hero would be seen
-    state.scene.visible = !pourLink.coversHero;
+  useFrame((_state, delta) => {
     const waking = heroMotion.active && !wasActive.current;
     wasActive.current = heroMotion.active;
     const dt = waking ? 1 / 60 : Math.min(delta, 0.1);

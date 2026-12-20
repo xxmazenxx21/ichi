@@ -13,7 +13,8 @@ export const openingHours = {
 /** where "all links" goes (social profiles) */
 export const linksUrl = "#";
 
-export const fullMenuUrl = "#";
+/** the menu on its own: no intro, no 3D (menu.html); the tables' QR codes open it */
+export const fullMenuUrl = "/menu";
 
 // TODO(ichi): the Google Maps link of the café
 export const mapsUrl = "#";

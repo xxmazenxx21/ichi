@@ -13,15 +13,3 @@
 export function startSoundIfChosen(): void {
   // intentionally empty: there is no sound and no toggle yet
 }
-
-/** the moments a scene may give a short sound to, once sound exists */
-export type SoundCue = "pour-ice" | "pour-milk" | "pour-espresso";
-
-/**
- * A scene beat that may play a short sound (the pour: ice clinks, milk, the
- * espresso). Fired once per beat, scrolling forward. A no-op until sound ships;
- * then it plays the cue only if sound is on and already unlocked.
- */
-export function cueSound(cue: SoundCue): void {
-  void cue; // intentionally empty: there is no sound yet
-}

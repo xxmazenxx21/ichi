@@ -8,7 +8,6 @@ export type ScrollState = {
   /** 0 → 1 progress of each pinned scene */
   intro: number;
   hero: number;
-  pour: number;
   story: number;
   signature: number;
   menu: number;
@@ -23,7 +22,6 @@ export type ScrollState = {
 const initial: ScrollState = {
   intro: 0,
   hero: 0,
-  pour: 0,
   story: 0,
   signature: 0,
   menu: 0,

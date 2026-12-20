@@ -2,7 +2,7 @@ import { getGPUTier } from "@pmndrs/detect-gpu";
 
 // Quality tiers (cafe-motion §5). They only change quality — resolution,
 // effects, mesh density. They never remove the story, the lens, the hero
-// model, the pour or the menu.
+// model, the drinks or the menu.
 //
 //   level  name   DPR max            finish (vignette + grain)   env map   contact shadow
 //   0      low    1                  off                         64 px     256 px

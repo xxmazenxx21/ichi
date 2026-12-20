@@ -5,11 +5,11 @@ import { Footer } from "@/components/sections/footer";
 import { Giraffe } from "@/components/sections/giraffe";
 import { Hero } from "@/components/sections/hero";
 import { Intro } from "@/components/sections/intro";
-import { MenuTeaser } from "@/components/sections/menu-teaser";
-import { Pour } from "@/components/sections/pour";
+import { Menu } from "@/components/sections/menu";
 import { Signature } from "@/components/sections/signature";
 import { Story } from "@/components/sections/story";
 import { Visit } from "@/components/sections/visit";
+import { SiteHeader } from "@/components/site-header";
 import { StageHost } from "@/components/stage-host";
 import { askTiltPermission } from "@/lib/device-tilt";
 import { ScrollTrigger } from "@/lib/gsap";
@@ -66,13 +66,13 @@ function Page() {
         >
           skip to the menu
         </a>
+        <SiteHeader />
         <main tabIndex={-1}>
           <Giraffe />
           <Signature />
+          <Menu />
           <Hero />
-          <Pour introDone={!introOpen} />
           <Story />
-          <MenuTeaser />
           <Visit />
         </main>
         <Footer />

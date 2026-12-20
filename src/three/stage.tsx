@@ -33,10 +33,7 @@ import { StageRoot } from "./stage-root";
 //
 // - Quality: detect-gpu picks the starting level and the model; drei's
 //   PerformanceMonitor steps it down (DPR, finish) if frames drop.
-// - The pour is a second <View> (index 2) over the pour's sticky stage, its
-//   own lazy chunk (./pour/pour-scene), mounted once the page asks for it
-//   (requestPour in src/lib/stage.ts) — after the intro and the hero model.
-// - It draws only while the hero or the pour is revealed and on screen and
+// - It draws only while one of its sections is revealed and on screen and
 //   the tab is visible; otherwise the loop sleeps ("demand", nothing invalidates). Before
 //   the reveal it draws exactly one frame under the intro, to compile shaders
 //   and upload the model, so the model is ready the moment the intro closes.
@@ -60,8 +57,6 @@ const DevPerf =
 /** dev only: `?monitor=off` keeps the level where it starts (QA: frame rates per tier) */
 const NO_MONITOR = import.meta.env.DEV && new URLSearchParams(window.location.search).get("monitor") === "off";
 
-/** the pour's 3D: its own chunk, fetched only when the page asks for it */
-const PourScene = lazy(() => import("./pour/pour-scene"));
 /** the signature drinks: asked for while the giraffe is on screen */
 const DrinksScene = lazy(() => import("./drinks/drinks-scene"));
 /** the giraffe's 3D layers (mid and high tiers) */
@@ -147,15 +142,13 @@ function useWarmedUp(on: boolean, ms: number): boolean {
 }
 
 /**
- * Whether any of the elements is on screen. One boolean for all of them: the hand-over from the hero to the pour
- * (the hero leaves as the dive starts) changes nothing, so it re-renders nothing. (Round 6: one flag per element
- * re-rendered the whole stage — hero and pour trees — in the dive's first frame: 43–107 ms of React work at 4× CPU,
- * the dive-start stutter.)
+ * Whether any of the elements is on screen. One boolean for all of them: a hand-over from one scene to the next
+ * changes nothing, so it re-renders nothing (one flag per element re-rendered the whole stage: 43–107 ms at 4× CPU).
  */
-function useAnyOnScreen(a: HTMLElement | null, b: HTMLElement | null, c: HTMLElement | null, d: HTMLElement | null): boolean {
+function useAnyOnScreen(a: HTMLElement | null, b: HTMLElement | null, c: HTMLElement | null): boolean {
   const [onScreen, setOnScreen] = useState(false);
   useEffect(() => {
-    const elements = [a, b, c, d].filter((e): e is HTMLElement => e !== null);
+    const elements = [a, b, c].filter((e): e is HTMLElement => e !== null);
     if (!elements.length) return;
     const seen = new Map<Element, boolean>();
     const io = new IntersectionObserver(
@@ -167,14 +160,14 @@ function useAnyOnScreen(a: HTMLElement | null, b: HTMLElement | null, c: HTMLEle
     );
     for (const e of elements) io.observe(e);
     return () => io.disconnect();
-  }, [a, b, c, d]);
+  }, [a, b, c]);
   return onScreen;
 }
 
 function StageCanvas({ quality }: { quality: Quality }) {
   const [level, setLevel] = useState<QualityLevel>(quality.level);
   const settings = levelSettings(level, quality.phone);
-  const { revealed, pour, drinks } = useStage();
+  const { revealed, drinks } = useStage();
   const calm = useMedia("(prefers-reduced-motion: reduce)");
   const split = useMedia(HERO_SPLIT_MEDIA);
   const pageVisible = usePageVisible();
@@ -183,7 +176,6 @@ function StageCanvas({ quality }: { quality: Quality }) {
     section: document.getElementById("hero"),
     view: document.getElementById("hero-view"),
     box: document.getElementById("hero-model"),
-    pour: document.getElementById("pour-view"),
     giraffe: document.getElementById("giraffe-view"),
     drinks: document.getElementById("drinks-view"),
   }));
@@ -194,7 +186,7 @@ function StageCanvas({ quality }: { quality: Quality }) {
   useEffect(() => {
     if (!giraffe3d) stage.setGiraffe("images");
   }, [giraffe3d]);
-  const onScreen = useAnyOnScreen(hero.view, hero.pour, giraffeView, calm ? null : hero.drinks);
+  const onScreen = useAnyOnScreen(hero.view, giraffeView, calm ? null : hero.drinks);
   const active = revealed && pageVisible && onScreen;
 
   // PerformanceMonitor samples real frame rates; we move one level at a time.
@@ -202,8 +194,7 @@ function StageCanvas({ quality }: { quality: Quality }) {
   // steady 60 fps at the top level would trip it — so reversals are counted
   // here: after two, the level stops climbing back and stays where it is.)
   const reversals = useRef({ last: 0 as -1 | 0 | 1, count: 0, at: 0 });
-  // a level change re-sizes the canvas (DPR) and, in the pour, blends the glass's look for ~0.6 s
-  // (nothing compiles: the pour's tiers are uniforms): the monitor's verdicts wait a few seconds
+  // a level change re-sizes the canvas (DPR): the monitor's verdicts wait a few seconds
   const settling = () => performance.now() - reversals.current.at < 3000;
   const decline = () => {
     if (level === 0 || settling()) return;
@@ -220,7 +211,7 @@ function StageCanvas({ quality }: { quality: Quality }) {
     setLevel((level + 1) as QualityLevel);
   };
   const monitoring = useWarmedUp(active && !calm && !NO_MONITOR, 2000);
-  // dev only: force a level from the console or Playwright (QA: a step-down mid-pour)
+  // dev only: force a level from the console or Playwright (QA: a step-down mid-scene)
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     (window as unknown as { __stageLevel?: (l: QualityLevel) => void }).__stageLevel = setLevel;
@@ -244,7 +235,7 @@ function StageCanvas({ quality }: { quality: Quality }) {
         data-gpu-detection={quality.detection}
         data-quality={level}
         data-model={quality.model === null ? "placeholder" : quality.model.endsWith("-mobile.glb") ? "mobile" : "desktop"}
-        // whether the loop is awake (false: hero and pour off screen, or a hidden tab)
+        // whether the loop is awake (false: every scene off screen, or a hidden tab)
         data-active={active}
       >
         <StageRoot
@@ -312,22 +303,6 @@ function StageCanvas({ quality }: { quality: Quality }) {
             hero.drinks,
           )
         : null}
-      {hero.pour && pour !== "none" && pour !== "failed" && !calm
-        ? createPortal(
-            <View className="stage-view" index={2}>
-              <PourErrorGate>
-                <Suspense fallback={null}>
-                  <PourScene
-                    view={hero.pour}
-                    level={level}
-                    finish={settings.finish}
-                  />
-                </Suspense>
-              </PourErrorGate>
-            </View>,
-            hero.pour,
-          )
-        : null}
     </>
   );
 }
@@ -356,21 +331,6 @@ class DrinksErrorGate extends Component<{ children: ReactNode }, { failed: boole
   componentDidCatch(error: unknown) {
     console.warn("[stage] the drinks' 3D failed:", error);
     stage.setDrinks("failed");
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
-
-/** the pour's chunk failing (network, a shader) leaves the hero alone: the pour falls back to its DOM words */
-class PourErrorGate extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch(error: unknown) {
-    console.warn("[stage] the pour's 3D failed:", error);
-    stage.setPour("failed");
   }
   render() {
     return this.state.failed ? null : this.props.children;

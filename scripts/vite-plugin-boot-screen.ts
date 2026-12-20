@@ -147,6 +147,8 @@ export function bootScreen(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(html, ctx) {
+        // only the page has an intro; /menu is plain
+        if (path.basename(ctx.filename) !== "index.html") return html;
         for (const marker of Object.values(MARKERS)) {
           if (!html.includes(marker)) throw new Error(`[boot-screen] index.html is missing ${marker}`);
         }

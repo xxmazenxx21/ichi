@@ -1,0 +1,40 @@
+/* /menu (menu.html): the menu alone, for the QR codes on the tables. Only what the shelves need. */
+@import "tailwindcss" source(none);
+@import "lenis/dist/lenis.css";
+@import "./tokens.css";
+@import "./menu.css";
+
+@source "./components/sections/menu.tsx";
+@source "./components/brand";
+
+/* the page inlines it in its boot screen (critical.css); here it is a file */
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/manrope-800.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+
+@layer base {
+  html {
+    background: var(--color-maroon);
+    color: var(--color-white);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-white);
+    outline-offset: 3px;
+  }
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  .menu-standalone {
+    min-height: 100svh;
+  }
+}

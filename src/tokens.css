@@ -1,0 +1,65 @@
+/* ichi's fonts and colours, shared by the page (index.css) and /menu (menu-page.css). */
+
+/* ----------------------------------------------------------------------------
+   fonts — built by scripts/fonts.py from source-assets/fonts (all OFL).
+   The display face, Manrope 800, is declared in src/critical.css, where the
+   boot-screen plugin inlines it, and in menu-page.css.
+   -------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+/* ----------------------------------------------------------------------------
+   brand tokens — utilities: bg-maroon, text-cream, bg-tint-matcha, font-display …
+   Values from brand/brand.md §1 (sampled from photos: confirm with the café's
+   print files). Contrast, WCAG AA, 4.5 for text:
+     ink on cream 15.3 · maroon on cream 6.3 · cream on maroon 6.3 ·
+     cream on night 9.2 · ink on mustard 8.0 · mustard on night 4.8
+   Never text: mustard on cream (1.9), mustard on maroon (3.3, shapes only).
+   -------------------------------------------------------------------------- */
+
+@theme {
+  --color-maroon: #8e3f30; /* primary */
+  --color-maroon-deep: #6e2a16; /* primary, darker: dark sections, hover */
+  --color-mustard: #e3a53a; /* the wave; calls to action, always with ink on it */
+  --color-cream: #f6efe6; /* the page */
+  --color-white: #ffffff; /* the wordmark on maroon */
+  --color-ink: #2a1410; /* body text */
+
+  /* tints and shades of them */
+  --color-cream-deep: #ede1d1; /* quiet surfaces */
+  --color-maroon-soft: #f0ddd3; /* light wash */
+  --color-maroon-muted: #7a5548; /* secondary text on cream */
+  --color-maroon-line: #dcc9b8; /* hairlines on cream (decorative, not text) */
+  --color-night: #6e2a16; /* where the sky ends */
+  --color-night-raised: #833a24; /* surfaces at night */
+  --color-night-muted: #e6c9ba; /* secondary text at night */
+
+  /* per-item scene tints: each has its own ink so text on it stays AA */
+  --color-tint-matcha: #a9b86a;
+  --color-tint-matcha-ink: #2a1410;
+  --color-tint-rose: #e9b8ae;
+  --color-tint-rose-ink: #2a1410;
+  --color-tint-mustard: #e3a53a;
+  --color-tint-mustard-ink: #2a1410;
+  --color-tint-travertine: #e4af90;
+  --color-tint-travertine-ink: #2a1410;
+
+  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-menu: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --ease-ui: cubic-bezier(0.215, 0.61, 0.355, 1); /* ≈ power3.out */
+  --ease-scene: cubic-bezier(0.455, 0.03, 0.515, 0.955); /* ≈ power2.inOut */
+}

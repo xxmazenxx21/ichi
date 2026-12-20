@@ -12,8 +12,8 @@ import { damp, heroMotion } from "./motion";
 // the same component loads and moves that instead.
 // Slow, smooth, eased; never frantic: it only turns a little toward the visitor.
 //
-// The camera pushes in on the object named "cup" and the pour's lens opens
-// from it (hero-camera.tsx): a real model needs a node with that name.
+// The camera pushes in on the object named "cup" (hero-camera.tsx): a real
+// model needs a node with that name.
 
 const DEG = Math.PI / 180;
 /** the model's middle on screen, for the pointer look-at (scene units) */

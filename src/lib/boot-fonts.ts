@@ -17,13 +17,6 @@
 /** the display face: the intro line and the headings (--font-display) */
 export const HEADING_FONT_FAMILY = "Manrope";
 
-/**
- * Only the pour's 3D words use this one (src/three/pour/words.tsx): that scene
- * keeps the starter's neutral look until it is replaced.
- * TODO(ichi): delete it with the pour.
- */
-export const DISPLAY_FONT_FAMILY = "system-ui";
-
 /** the body face: the hero's text */
 export const BODY_FONT_FAMILY = "Inter";
 

@@ -4,11 +4,11 @@ import { ScrollTrigger } from "./gsap";
 
 // Keep the visitor's place in the story across REAL resizes.
 //
-// The scroll scenes are sized in svh (the hero is 250svh, the pour 600svh +
-// one screen), so a turned phone or a resized window changes every pixel
+// The scroll scenes are sized in svh (the hero is 250svh, the giraffe and
+// the drinks several screens each), so a turned phone or a resized window changes every pixel
 // height on the page — but the browser keeps the old pixel scrollY. Without
-// this, turning a phone in the middle of the milk lands the visitor somewhere
-// else entirely (the payoff, or back in the hero).
+// this, turning a phone in the middle of a drink lands the visitor somewhere
+// else entirely.
 //
 // So: remember which section the top of the screen is in and how far through
 // it (a fraction), and after ScrollTrigger's refresh scroll back to the same
@@ -40,7 +40,7 @@ export function keepPlaceAcrossResizes(getLenis: () => Lenis | null): () => void
   };
 
   const locate = (y: number): Place | null => {
-    // the last section that starts at or above y (the pour overlaps the hero's end: it wins there)
+    // the last section that starts at or above y (the drinks overlap the giraffe's end: they win there)
     let index = -1;
     for (let i = 0; i < boxes.length; i++) if (boxes[i].top <= y + 0.5) index = i;
     if (index < 0 || boxes[index].height <= 0) return null;

@@ -3,9 +3,9 @@
 ## 1. What we are building
 
 - A single cinematic landing page for **ichi**, a café client. The brand identity is in `brand/brand.md` — read it before any design or copy work.
-- The structure, motion and 3D infrastructure come from a **starter**. ichi's colors, type, wordmark drawing and copy are in; the photos, the menu's prices, the facts and most section layouts are still placeholders, and **the pour is neutral gray on purpose** (its concept is being replaced: do not restyle it). Every spot that still needs ichi content or its own design carries a `TODO(ichi):` comment — `git grep "TODO(ichi)"` is the to-do list.
+- The structure, motion and 3D infrastructure come from a **starter**. ichi's colors, type, wordmark drawing, copy and menu shelves are in; the menu's prices, the facts and some section layouts are still placeholders. Every spot that still needs ichi content or its own design carries a `TODO(ichi):` comment — `git grep "TODO(ichi)"` is the to-do list.
 - The client must say "wow" in the first 5 seconds and keep saying it until the footer — **on a phone exactly as much as on a laptop**.
-- One page only. No backend, no ordering, no CMS. English only, but i18n-ready: logical CSS (`margin-inline`, `inset-inline`), no hard-coded left/right.
+- One page, plus `/menu`: the menu alone, for the QR codes on the tables. No backend, no ordering, no CMS. English only, but i18n-ready: logical CSS (`margin-inline`, `inset-inline`), no hard-coded left/right.
 - You have full creative freedom inside the rules below. Bold ideas are welcome — propose them in your report.
 
 ## 2. How we work (hard rules)
@@ -23,7 +23,7 @@
 | Before you…                                                     | Read          |
 | --------------------------------------------------------------- | ------------- |
 | animate anything, scroll, smooth scroll                         | `cafe-motion` |
-| touch the 3D scene, shaders, the model, the pour                | `cafe-motion` |
+| touch the 3D scene, shaders, the model                          | `cafe-motion` |
 | add, convert or compress any image, video, font, model or sound | `cafe-media`  |
 
 These two live in `.claude/skills/`. **To add later** — not in this repo, so skip them unless the project owner installs them:
@@ -52,8 +52,8 @@ For any library API — especially **Anime.js v4**, Motion, Lenis, drei and R3F 
 
 - Source of truth: `brand/brand.md`. Values marked *(est.)* there are approximations — confirm them with the client before launch.
 - Name: always **ichi**, lowercase.
-- Colors: the tokens in `src/index.css` (`--color-maroon`, `--color-maroon-deep`, `--color-mustard`, `--color-cream`, `--color-white`, `--color-ink` and their tints). The contrast of each pair is noted beside them: mustard is a fill with ink on it, or text on night — never text on cream or maroon. The boot screen's copies live in `src/critical.css` (`--intro-*`), the hero's WebGL copies in `src/three/` (`finish.tsx`, `stage-rig.json`, `hero/hero-model.tsx`) — keep them in step. The pour has its own gray copies (`.pour` in `index.css`, `WALL_LIN`, `uCream`, `uShade`): leave them until the new scene. Each item may tint its own scene (`--color-tint-*`) — no other new brand colors.
-- Fonts (all OFL, built by `scripts/fonts.py`): Manrope 800 through `--font-display` (the intro line, headings; weight comes with the face), JetBrains Mono 500 through `--font-menu` (item names and prices), Inter 400–600 through `--font-sans` (body). They are the closest free matches in `brand/brand.md` §2, not the café's own fonts.
+- Colors: the tokens in `src/tokens.css` (`--color-maroon`, `--color-maroon-deep`, `--color-mustard`, `--color-cream`, `--color-white`, `--color-ink` and their tints). The contrast of each pair is noted beside them: mustard is a fill with ink on it, or text on night — never text on cream or maroon. The boot screen's copies live in `src/critical.css` (`--intro-*`), the hero's WebGL copies in `src/three/` (`finish.tsx`, `stage-rig.json`, `hero/hero-model.tsx`) — keep them in step. Each item may tint its own scene (`--color-tint-*`) — no other new brand colors.
+- Fonts (all OFL, built by `scripts/fonts.py`): Manrope 800 through `--font-display` (the intro line, headings; weight comes with the face), JetBrains Mono 500 through `--font-menu` (origin cards and other small details), Inter 400–600 through `--font-sans` (body). On the shelves the names are Inter and the prices Manrope, so they stay short and bold on a phone. They are the closest free matches in `brand/brand.md` §2, not the café's own fonts.
 - Logo: `brand/logo/ichi-logo.svg`, fitted to the café's 150 px file (`ichi-logo-source.png`); `src/components/brand/brand-paths.ts` holds the same paths (`one`, `c`, `h`, `i`), and `public/favicon.svg` its "1". The first glyph is **the numeral 1**, not an "i" (ichi, 一, means "one"). TODO(ichi): replace with the official vector when the café sends it (one path per glyph, same ids), never a rebuild from a font. Never stretch, flip or recolor it outside the brand colors.
 - Real brand lines — use verbatim, never invent new slogans and present them as theirs. They go in `brandLines` (`src/data/site.ts`). Our own copy lives in the sections, in the voice of `brand/brand.md` §6: short declarative lines, one joke at most.
 
@@ -62,47 +62,39 @@ For any library API — especially **Anime.js v4**, Motion, Lenis, drei and R3F 
 - Today: a plain maroon cylinder (`src/three/hero/hero-model.tsx`), and posters captured from it. TODO(ichi): decide the hero's object or mascot and describe its true look here — a real photo is the truth.
 - Motion personality: cool, confident, chill. Moves slow and smooth, never frantic. Small reactions, no slapstick.
 - Never off-model: no invented outfits, props, colors or text on it. If it speaks: one short line at most.
-- The camera pushes in on the node named `cup`, and the pour's lens opens from it: a real model needs a node with that name.
+- The camera pushes in on the node named `cup`: a real model needs a node with that name.
 
 ## 7. Content truth (hard rules)
 
 - Never invent menu items, prices, ingredients, descriptions, reviews, ratings, numbers, history, awards, people or social handles.
-- All menu data lives in `src/data/menu.ts` — the single source of truth. All other facts (address, hours, links, brand lines) live in `src/data/site.ts`. Drinks named in `brand/brand.md` are in, without prices (`price: null` shows none); `placeholder: true` marks a slot that is not a real item. The address, hours and links are still placeholders. Verify prices by eye against the client's menu, never from PDF text extraction: its column order can be wrong.
+- All menu data lives in `src/data/menu.ts` — the single source of truth. All other facts (address, hours, links, brand lines) live in `src/data/site.ts`. The drinks, their groups, the bestsellers and the prices were set by the project owner for now: TODO(ichi), the café confirms them. The address, hours and links are still placeholders. Verify prices by eye against the client's menu, never from PDF text extraction: its column order can be wrong.
 - Missing info → list it as a `TODO` in the report. Never a placeholder that looks real.
 - Stock photos and videos (Pexels, Mixkit, Pixabay, Unsplash — free commercial licenses, each in CREDITS.md) may be used for atmosphere: coffee, milk, ice, beans, steam, textures. Never present them as the café's own place, people or products, and never put the client's logo on them as if they were theirs.
-- Photos: every item has a cut-out in `source-assets/products/<slug>.png` (gray placeholders today). An item with `image: null` has no photo.
-- The page shows ONLY the items in `menu.ts` — never more of the menu. The full menu is reached through its link (`fullMenuUrl`).
+- Photos: every item has a cut-out in `public/assets/menu/` (`<slug>.webp`, `<slug>@2x.webp`), made by `npm run assets:menu` from the originals in `public/assets/ichi-menu/` (git-ignored, never shipped). They are AI-edited pictures, not the café's own photos: TODO(ichi), real photos before launch.
+- The page and `/menu` show the same items, the ones in `menu.ts`.
 
-Where they go (the `roles` in `menu.ts`):
-
-- `teaser` — the menu teaser: 4 tabs, 4 items each.
-- `hidden` — a hidden extra card, revealed by the lens or a long-press. Present it as a hidden find on our page — never claim it is a secret item of the café.
-- `pour` — the drink the pour makes: 1 item.
-
-The signature drinks are not a role: an item with `featured` (`kanji` 1–3, the 3D `model`, one `line`) is one of the three. Swap a drink by moving `featured`; a new model is added in `src/data/drink-models.ts`.
+The signature drinks: an item with `featured` (`kanji` 1–3, the 3D `model`, one `line`) is one of the three. Swap a drink by moving `featured`; a new model is added in `src/data/drink-models.ts`.
 
 ## 8. Page storyboard (in order)
 
-The structure of the starter. Scenes 0, 0b, 0c and 1 run in ichi's identity; 2 is neutral until its concept is replaced; 3 and 5–7 have ichi's copy and colors on a stand-in layout. TODO(ichi): write ichi's own story into each scene (ideas in `brand/brand.md` §9).
+The structure of the starter. Scenes 0 to 1 are ichi's own; 2, 3, 6 and 7 have ichi's copy and colors on a stand-in layout. TODO(ichi): write ichi's own story into each scene (ideas in `brand/brand.md` §9).
 
 0. **intro**: full-screen maroon. A white stroke (一, "one") draws in, stands up and becomes the 1 of the wordmark; c, h, i follow it in; the line fades in; then it hands off to the giraffe by itself (~2.4 s, then ~2.4 s of pulling back; input during that speeds it up). Any tap, key or scroll skips it. How often the full version plays is one constant, `INTRO_MODE` in `src/lib/motion-tokens.ts`: `always` (current, for client demos: every visit and refresh), `first-visit` (once) or `daily` (again after 24 h); in between, visitors get the wordmark fading into the giraffe (0.5 s). Reduced motion gets the still version in every mode. TODO(ichi): choose the mode for launch. The hand-off (`handOff` in `intro.tsx`): the maroon is the painting's ground, the camera pulls back from it and the carved frame appears.
 0b. **the giraffe**: the café's painting (`brand/art/`) in 2.5D, no 3D model: its layers as planes in the page's one canvas, the head and neck bulging by a depth map; images moved by the same camera on low tiers and without WebGL; the still painting with reduced motion. With the scroll: the layers part, the head follows the pointer or the tilt (and an ear twitches now and then), the camera goes down the neck until the porcelain fills the screen, comes back up to the mouth, and the carrot is traded for an ichi cup. Choreography: `src/lib/giraffe-plan.ts`. TODO(ichi): the artist's permission and credit; a straight-on photo of the real frame (today's is drawn by `scripts/giraffe.py`).
 0c. **the signature drinks, 一 二 三**: ichi means "one", so we count. The cup leaves the giraffe's mouth, travels down and becomes drink 一. For each drink the kanji is written in white brush strokes, and the strokes become the drink: one is the paper cup's wave, two and three are the layers in the clear cup. Not a pour: nothing falls or splashes. Then the name and one line, a slow turn, and the camera looks into the cup. It ends on the "Full menu" link. Choreography: `src/lib/drinks-plan.ts`. Phones rest on one drink per swipe; reduced motion and no WebGL get three still cups.
-1. **hero**: the 3D model on the page's background. It follows the pointer (desktop) or phone tilt (mobile, drag fallback). On scroll the camera orbits and pushes in on it.
-2. **the pour**: the camera dives into a clear glass; scroll drives ice → milk → espresso swirling into an iced drink. It is real-time 3D in the page's one canvas (`src/three/pour/`, its own lazy chunk), no video and no pre-rendered images: a dark studio sweep, one tall clear glass (lathe with real wall thickness, a blank print slot: `PRINT_GLYPHS` in `glass.tsx`), rounded ice cubes, a milk stream, an espresso marbling shader — every object a pure function of the scroll, so scrolling back un-pours. It is framed like a product shot: the whole glass on screen at every moment, on every screen, a level camera with a shift lens (`src/three/pour/framing.ts`), the ice and the streams falling in from above the frame. The dive opens a lens from the hero's cup into the glass's dark mouth; the big beat words stand behind the glass and refract through it (DOM words on low tiers); then the page's background rises and the payoff is the real product cut-out with its name and price.
+1. **the menu, ichi's shelves** (`#menu`, also the whole of `/menu`): maroon. One horizontal shelf per category, numbered 一 二 三 四, its cups in a single row on a thin mustard line; the page's height follows the number of categories, never of drinks. Native sideways scroll with scroll-snap (swipe, drag, shift+wheel, arrow buttons), ~2.5 cups on a phone, 4–5 from tablets up. The name and the price are always visible. The bestseller is first, 1.2× and tagged. The chips' bar sticks in the header's row. The same design on every screen.
+2. **hero**: the 3D model on the page's background. It follows the pointer (desktop) or phone tilt (mobile, drag fallback). On scroll the camera orbits and pushes in on it.
 3. **story**: only real facts.
-4. *(moved: the signature drinks are scene 0c)*
-5. **menu teaser**: the most important content. Tabs, cards with real photos, item detail (dialog on desktop, bottom drawer on mobile), a clear CTA to the full menu.
 6. **visit us**: the background has reached night; hours, address, map button, links button.
 7. **footer finale**: the logo and the closing CTA.
 
-Across the page: lens cursor on desktop, finger lens ~60 px above the finger on mobile (long-press); the background moves from day to night as you scroll; sound is off by default with a toggle. (The lens, the day → night scrub and sound are planned, not built.)
+Across the page: a fixed header (the wordmark goes to the top, "Menu" fast-forwards to the menu with one Lenis scroll, `src/lib/fast-forward.ts`); lens cursor on desktop, finger lens ~60 px above the finger on mobile (long-press); the background moves from day to night as you scroll; sound is off by default with a toggle. (The lens, the day → night scrub and sound are planned, not built.)
 
 ## 9. Mobile parity (hard rule)
 
 - Mobile is not a lite version. Every desktop interaction has a touch equivalent: hover → tap or long-press; pointer-follow → device tilt (iOS permission asked on the first tap on the hero) with drag fallback; horizontal pinned scroll → full-screen swipe cards.
 - Design and test at 360 px first. Use `svh` / `dvh` units for pinned scenes. Lenis keeps native touch scrolling.
-- Quality tiers (detect-gpu) may lower resolution, effects and texture size. They never remove the story, the lens, the hero model, the pour or the menu.
+- Quality tiers (detect-gpu) may lower resolution, effects and texture size. They never remove the story, the lens, the hero model, the signature drinks or the menu.
 
 ## 10. Performance and accessibility budgets
 
@@ -124,6 +116,7 @@ Across the page: lens cursor on desktop, finger lens ~60 px above the finger on 
 ## 12. Folder map
 
 - `src/components/sections/` — one file per section
+- `menu.html`, `src/menu-page.tsx` — `/menu`, its own entry: never import three.js, the intro or another scene from there
 - `src/components/ui/` — shadcn components
 - `src/three/` — canvas, scenes, shaders, models
 - `src/lib/` — hooks, motion setup, quality tiers

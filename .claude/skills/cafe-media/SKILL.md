@@ -10,18 +10,17 @@ description: ichi asset rules — where originals and shipped files live, allowe
 - `source-assets/` — originals, never shipped, never edited in place:
   - `source-assets/menu/` — the client's menu
   - `source-assets/brand/` — logo and brand photos
-  - `source-assets/products/` — product cut-outs (RGBA PNG), named by the item slug in `src/data/menu.ts`
+  - the menu photos' originals are in `public/assets/ichi-menu/` (git-ignored, left out of the build)
   - `source-assets/posters/` — the hero's first frame, one per layout
-  - `source-assets/pour/stills/` — the pour's reduced-motion / no-WebGL stills
   - `source-assets/drinks/` — the signature drinks' stills, captured from their 3D
   - `source-assets/fonts/` — original font files
 - `public/assets/` — shipped, optimized files only:
-  - `products/` · `brand/` · `giraffe/` · `drinks/` · `posters/` · `sounds/` · `textures/`
+  - `menu/` · `brand/` · `giraffe/` · `drinks/` · `posters/` · `sounds/` · `textures/`
 - `public/models/` — shipped `.glb` files, and `textures/` for the maps a shader needs on its own
 - `public/fonts/` — shipped `.woff2` files
-- Names: kebab-case; product files use the exact item slug (e.g. `item-01-480.webp`).
+- Names: kebab-case; product files use the exact item slug (e.g. `flat-white.webp`, `flat-white@2x.webp`).
 - Never read prices from a menu PDF's text layer — use `src/data/menu.ts`.
-- Every image but the hero posters and the giraffe is a gray placeholder today (`npm run assets:placeholders` writes the missing ones, never over a real file). Put the real file in its place with the same name, then run `npm run assets:images`.
+- The menu's cups: `npm run assets:menu` (`scripts/menu-cutouts.py`, rembg on this machine). It cuts each photo out, puts every cup on the same 240 × 400 canvas (standing on its bottom edge, rims equally wide) and writes `<slug>.webp` and `<slug>@2x.webp`. Look at the edges with `--check <dir>`.
 
 ## 2. Allowed sources and licenses
 
@@ -67,11 +66,6 @@ ffmpeg -i in.mov -vf "fps=24,scale=960:-2" frames/%03d.webp
 
 Videos autoplay muted, `playsinline`, with a poster, and lazy-load below the fold.
 
-### The pour (scene 2)
-
-- The pour is real-time 3D and ships **no** video, frames or textures of its own: every texture is drawn in code (the glass's print from the wordmark paths, the words from the display font on a canvas). Its only images are the reduced-motion / no-WebGL stills, captured from the real render.
-- The shipped stills are gray placeholders. Re-capture the stills whenever the look of a beat changes: `scripts/pour-stills-capture.js` (a Playwright function, against the dev server), then `npm run pour:stills` (PNG originals in `source-assets/pour/stills/` → AVIF + WebP in `public/assets/pour/stills/`, ~9–17 KB each).
-
 ### The giraffe (scene 0b)
 
 - `npm run assets:giraffe` (`scripts/giraffe.py`, run by `uv`, which fetches numpy, scipy and Pillow by itself; ~2 min) cuts `brand/art/giraffe-painting.jpeg` and `giraffe-no-carrot.png` into layers → `public/assets/giraffe/` and `src/data/giraffe-layers.ts` (their places). Colour keying only, no AI. Never edit the outputs by hand.
@@ -92,7 +86,7 @@ npx @gltf-transform/cli optimize model.glb public/models/model-mobile.glb --comp
 - Budget: ≤ 1.5 MB per GLB.
 - Load with three's `GLTFLoader` + three's bundled meshopt decoder, through `ModelLoader` (`src/three/model-loader.ts`) — not drei `useGLTF`, which sets up a Draco decoder from a CDN. `ModelLoader` reuses the bytes the prepare chunk already started downloading (`src/three/model-preload.ts`), so a GLB is downloaded once. The quality tier picks the desktop or mobile file: set both paths in `MODEL` (`src/three/quality.ts`).
 - Never use `pivot` as a key in glTF extras (Blender custom properties): three's GLTFLoader reads `extras.pivot` as a real pivot and the node's transform turns into NaN (the part disappears). Use `note` for descriptive text.
-- Keep a model split into named parts so they can move on their own. The hero needs a node named `cup` (the camera and the pour's lens aim at it).
+- Keep a model split into named parts so they can move on their own. The hero needs a node named `cup` (the camera aims at it).
 - **The cups and the drinks** are built by script: `scripts/cups/build.py` in Blender (`brand/blender/cups.blend`, one collection per GLB), then `bash scripts/cups/export.sh <raw folder>` → `public/models/`. It runs `webp` + `meshopt`, not `optimize`, which joins and renames the parts the page needs. Each drink has a `-lite` file for the low tier. Judge colours in three.js, never in Cycles.
   - Compression leaves a scale and an offset on each part: animate a parent group, never the part.
   - After a model changes: run `scripts/drink-stills-capture.js` against the dev server, then `npm run drinks:stills`.

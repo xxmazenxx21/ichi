@@ -33,6 +33,11 @@ dist-ssr
 # Photos of another café's drinks: reference only, never committed, never on the site
 brand/refs/drinks/
 brand/drinks/
+brand/refs/menu-source/
+brand/refs/menu-ichi/
+
+# The menu photos' originals (~60 MB): scripts/menu-cutouts.py cuts them, only public/assets/menu ships
+public/assets/ichi-menu/
 
 # Large source clips: keep them out of git
 source-assets/video/

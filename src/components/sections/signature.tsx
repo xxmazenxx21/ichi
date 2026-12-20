@@ -5,6 +5,7 @@ import { DrinkStill } from "@/components/drink-still";
 import { featuredDrinks, type FeaturedItem } from "@/data/menu";
 import { DRINKS_FROM, DRINKS_RUN, drinkBlocks, drinkSnaps, drinksView, handOff, menuLink } from "@/lib/drinks-plan";
 import { GIRAFFE_RUN } from "@/lib/giraffe-plan";
+import { opensElsewhere, toMenu } from "@/lib/fast-forward";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { kanjiReading } from "@/lib/kanji";
 import { useLenis } from "@/lib/lenis-context";
@@ -53,16 +54,9 @@ function Words({ item }: { item: FeaturedItem }) {
 function MenuLink() {
   const lenis = useLenis();
   const go = (event: MouseEvent) => {
-    const menu = document.getElementById("menu");
-    // reduced motion, or a click meant for a new tab: the browser's own way
-    if (!menu || !lenis || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    if (opensElsewhere(event)) return;
     event.preventDefault();
-    // the sections between are ten screens long: cut to the screen before the menu, then scroll in
-    const top = menu.getBoundingClientRect().top + window.scrollY;
-    lenis.scrollTo(Math.max(0, top - window.innerHeight), { immediate: true, force: true });
-    lenis.scrollTo(menu, { duration: 1.2, force: true });
-    menu.tabIndex = -1;
-    menu.focus({ preventScroll: true });
+    toMenu(lenis);
   };
   return (
     <a href="#menu" className="drinks-menu" onClick={go}>

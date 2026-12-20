@@ -1,0 +1,451 @@
+/* ----------------------------------------------------------------------------
+   3 · the menu's shelves (src/components/sections/menu.tsx) and the fixed header.
+   Plain CSS on the tokens, imported by index.css and by menu-page.css (/menu).
+   Phone first; wider screens only show more cups per shelf.
+   -------------------------------------------------------------------------- */
+
+:root {
+  /* the fixed header's row, which the menu's bar shares */
+  --header: 3.5rem;
+}
+
+@layer components {
+  .menu {
+    --pad: 1rem;
+    /* how many cups a screen shows */
+    --per: 2.7;
+    --slot: calc((100vw - var(--pad)) / var(--per));
+    --cup: min(calc(var(--slot) * 0.8), 22svh);
+    --best: 1.2;
+    /* the pictures' canvas: 240 × 400 */
+    --tall: calc(var(--cup) * 400 / 240);
+    /* the room above the line: the tallest cup's */
+    --stand: calc(var(--tall) * var(--best));
+
+    position: relative;
+    padding-block-end: 4rem;
+    background: var(--color-maroon);
+    /* no hairline where it meets the drinks, whatever the sub-pixels do */
+    box-shadow: 0 -2px 0 var(--color-maroon);
+    color: var(--color-white);
+  }
+
+  .menu :focus-visible {
+    outline-color: var(--color-white);
+  }
+
+  /* ---- the bar: one row with the header, so the shelves keep the screen ---- */
+
+  .menu-bar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.75rem;
+    height: calc(var(--header) + env(safe-area-inset-top));
+    padding-block-start: env(safe-area-inset-top);
+    padding-inline-start: max(var(--pad), env(safe-area-inset-left));
+    background: var(--color-maroon);
+  }
+  .menu-bar-start {
+    width: 4.5rem;
+    color: var(--color-white);
+  }
+  .menu-bar-name {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    letter-spacing: -0.02em;
+    transition: opacity 0.2s linear;
+  }
+  /* the header's wordmark is here now */
+  .site-header.in-menu ~ main .menu-bar-name {
+    opacity: 0;
+  }
+
+  .menu-chips {
+    min-width: 0;
+  }
+  .menu-chips ul {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0;
+    /* room for the focus ring inside the scroller */
+    padding-block: 0.375rem;
+    padding-inline: 0.25rem var(--pad);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    list-style: none;
+    scrollbar-width: none;
+  }
+  .menu-chips ul::-webkit-scrollbar {
+    display: none;
+  }
+  .menu-chips li {
+    flex: none;
+  }
+  .menu-chip {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: 999px;
+    color: var(--color-white);
+    font-size: 1rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      background-color 0.2s var(--ease-ui),
+      color 0.2s var(--ease-ui);
+  }
+  .menu-chip[aria-current] {
+    background: var(--color-mustard);
+    color: var(--color-ink);
+  }
+
+  .menu-heading {
+    margin: 0;
+    padding: 0.75rem var(--pad) 0.25rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 7.4vw, 3.5rem);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  /* ---- a shelf ---- */
+
+  .shelf {
+    padding-block-start: 1.25rem;
+    scroll-margin-block-start: calc(var(--header) + env(safe-area-inset-top));
+  }
+  /* paper cups are shorter, and their pictures empty on top */
+  .shelf[data-low] {
+    --stand: calc(var(--tall) * var(--best) * 0.76);
+  }
+  .shelf-head {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.25rem;
+    padding-inline: var(--pad);
+  }
+  .shelf-kanji {
+    flex: none;
+    width: 1.75rem;
+    color: var(--color-mustard);
+  }
+  .shelf-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .shelf-count {
+    margin: 0;
+    margin-inline-start: auto;
+    color: var(--color-cream);
+    font-size: 0.875rem;
+  }
+
+  .shelf-row {
+    overflow: auto hidden;
+    /* sideways only: a vertical swipe that starts on a cup still scrolls the page */
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--pad);
+    scrollbar-width: none;
+  }
+  .shelf-row::-webkit-scrollbar {
+    display: none;
+  }
+  .shelf-row:focus-visible {
+    outline-offset: -3px;
+  }
+  .shelf-row[data-dragging] {
+    cursor: grabbing;
+    scroll-snap-type: none;
+    user-select: none;
+  }
+  .shelf-row ul {
+    position: relative;
+    display: flex;
+    /* the line goes on to the screen's edge on a short shelf */
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    padding: 0.5rem var(--pad) 0;
+    list-style: none;
+  }
+  /* the shelf itself: every cup stands on it */
+  .shelf-row ul::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: calc(0.5rem + var(--stand));
+    height: 2px;
+    background: var(--color-mustard);
+  }
+
+  .cup {
+    --scale: 1;
+    flex: none;
+    width: calc(var(--slot) * var(--scale));
+    scroll-snap-align: start;
+    text-align: center;
+  }
+  .cup[data-bestseller] {
+    --scale: var(--best);
+  }
+  .cup-stand {
+    position: relative;
+    display: grid;
+    /* the row keeps to the stand: a taller picture runs out of its top, never through the line */
+    grid-template-rows: minmax(0, 1fr);
+    align-items: end;
+    justify-items: center;
+    height: var(--stand);
+  }
+  .cup-rise {
+    position: relative;
+    width: calc(var(--cup) * var(--scale));
+  }
+  .cup-rise img {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    transform-origin: 50% 100%;
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+  /* where the cup touches the shelf: dark at the foot, gone a little further out */
+  .cup-shadow {
+    position: absolute;
+    inset-inline: 8%;
+    inset-block-end: -3.5%;
+    height: 9%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(42 12 6 / 0.75), rgb(42 12 6 / 0.35) 55%, transparent);
+  }
+
+  /* hangs from the shelf's edge, like a price ticket */
+  .cup-tag {
+    position: absolute;
+    inset-block-end: -0.75rem;
+    margin: 0;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.25rem;
+    background: var(--color-mustard);
+    color: var(--color-ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+  }
+  .cup-name,
+  .cup-price {
+    margin: 0;
+    padding-inline: 0.375rem;
+  }
+  .cup-name {
+    padding-block-start: 1.125rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .cup-price {
+    padding-block-start: 0.25rem;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-variant-numeric: lining-nums tabular-nums;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .shelf-arrows {
+    display: none;
+  }
+
+  /* ---- tablet and desktop: the same shelves, more cups on each ---- */
+
+  @media (min-width: 48rem) {
+    .menu {
+      --pad: 2rem;
+      --per: 4.5;
+      --cup: min(calc(var(--slot) * 0.72), 24svh, 15rem / 1.2);
+      padding-block-end: 6rem;
+    }
+    .menu-heading {
+      padding-block: 1.5rem 0.5rem;
+    }
+    .shelf {
+      padding-block-start: 2rem;
+    }
+    .shelf-kanji {
+      width: 2.5rem;
+    }
+    .shelf-title {
+      font-size: 2.25rem;
+    }
+    .shelf-count {
+      font-size: 1rem;
+    }
+    .cup-tag {
+      font-size: 0.8125rem;
+    }
+    .cup-name {
+      font-size: 1.0625rem;
+    }
+    .cup-price {
+      font-size: 1.375rem;
+    }
+  }
+  @media (min-width: 75rem) {
+    .menu {
+      --pad: clamp(2rem, 4vw, 5rem);
+      --per: 5;
+    }
+  }
+
+  @media (min-width: 48rem) and (hover: hover) and (pointer: fine) {
+    .shelf-row:has(li:nth-child(5)) {
+      cursor: grab;
+    }
+    .shelf-row[data-dragging] {
+      cursor: grabbing;
+    }
+    /* the arrows come once the row is measured: their height is kept */
+    .shelf-head {
+      min-height: 2.75rem;
+    }
+    .shelf-arrows {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .shelf-arrow {
+      display: grid;
+      place-items: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
+      color: var(--color-white);
+      cursor: pointer;
+      transition:
+        background-color 0.2s var(--ease-ui),
+        color 0.2s var(--ease-ui),
+        opacity 0.2s var(--ease-ui);
+    }
+    .shelf-arrow:hover {
+      background: var(--color-white);
+      color: var(--color-maroon);
+    }
+    .shelf-arrow[aria-disabled="true"] {
+      background: none;
+      color: var(--color-white);
+      cursor: default;
+      opacity: 0.4;
+    }
+    .shelf-arrow svg {
+      width: 1.25rem;
+      transform: scaleX(var(--way));
+    }
+    .shelf-arrow:dir(rtl) svg {
+      transform: scaleX(calc(var(--way) * -1));
+    }
+  }
+
+  /* a mouse over a cup: it leans a little and leaves the shelf */
+  @media (min-width: 48rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .cup-rise img,
+    .cup-shadow {
+      transition:
+        transform 0.5s var(--ease-ui),
+        opacity 0.5s var(--ease-ui);
+    }
+    .cup:hover .cup-rise img {
+      transform: translateY(-0.625rem) rotate(-2.5deg);
+    }
+    .cup:hover .cup-shadow {
+      opacity: 0.6;
+      transform: translateY(0.125rem) scale(0.86, 0.8);
+    }
+  }
+
+  /* ---- the fixed header ---- */
+
+  .site-header {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: calc(var(--header) + env(safe-area-inset-top));
+    padding-block-start: env(safe-area-inset-top);
+    padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+    color: var(--color-white);
+    pointer-events: none;
+  }
+  .site-header > a {
+    pointer-events: auto;
+  }
+  /* two rings: one of them shows on any section */
+  .site-header > a:focus-visible {
+    outline-color: var(--color-white);
+    outline-offset: 1px;
+    box-shadow: 0 0 0 7px var(--color-ink);
+  }
+  .site-header-logo {
+    display: flex;
+    align-items: center;
+    height: 2.75rem;
+    /* the tag hangs out around the mark, which stays in line with the page's edge */
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    border-radius: 999px;
+    background: var(--color-maroon);
+  }
+  .site-header-logo svg {
+    width: 4.5rem;
+  }
+  .site-header-menu {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    border-radius: 999px;
+    background: var(--color-mustard);
+    color: var(--color-ink);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      background-color 0.2s var(--ease-ui),
+      color 0.2s var(--ease-ui),
+      opacity 0.2s linear,
+      visibility 0.2s;
+  }
+  .site-header-menu:hover {
+    background: var(--color-maroon-deep);
+    color: var(--color-cream);
+  }
+  /* in the menu the chips have this row */
+  .site-header.in-menu .site-header-menu {
+    visibility: hidden;
+    opacity: 0;
+  }
+  @media (min-width: 48rem) {
+    .site-header {
+      padding-inline: max(2rem, env(safe-area-inset-left)) max(2rem, env(safe-area-inset-right));
+    }
+  }
+  @media (min-width: 75rem) {
+    .site-header {
+      padding-inline: clamp(2rem, 4vw, 5rem);
+    }
+  }
+}

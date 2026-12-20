@@ -12,15 +12,8 @@ import { useSyncExternalStore } from "react";
 //                   painted under the intro
 //   status          the stage chunk reports how far it got; the hero fades its
 //                   poster out once the 3D is "live"
-//   pour            the pour's own 3D (a second View, its own lazy chunk):
-//                   requestPour() once the intro is over and the hero model is in
-//                   (or the visitor is halfway through the hero); the pour's
-//                   scene reports "live" after its first drawn frame, and
-//                   whether its big words are drawn in 3D or left to the DOM
-//   drinks          the signature drinks' 3D (a third lazy chunk): requestDrinks() once the
+//   drinks          the signature drinks' 3D (its own lazy chunk): requestDrinks() once the
 //                   giraffe is drawn by its layers, because the first cup goes into its mouth
-//   heroCup         where the hero's cup is on screen, written by the 3D camera
-//                   each frame it draws; the pour's lens opens from it
 //
 //   idle      nothing requested yet
 //   loading   chunk, GPU tier, model or first frame still coming
@@ -43,25 +36,17 @@ export type StageSnapshot = {
   readonly requested: boolean;
   readonly revealed: boolean;
   readonly status: StageStatus;
-  /** the pour's 3D: none → requested (chunk loading, shaders compiling) → live, or failed */
-  readonly pour: PourStatus;
-  /** the pour draws its big words in 3D (mid/high tiers); otherwise the DOM shows them */
-  readonly pourWords3d: boolean;
-  /** the signature drinks' 3D, the same states as the pour's */
+  /** the signature drinks' 3D: none → requested (chunk loading, shaders compiling) → live, or failed */
   readonly drinks: DrinksStatus;
 };
 
 export type DrinksStatus = "none" | "requested" | "live" | "failed";
-
-export type PourStatus = "none" | "requested" | "live" | "failed";
 
 let snapshot: StageSnapshot = {
   giraffe: "poster",
   requested: false,
   revealed: false,
   status: "idle",
-  pour: "none",
-  pourWords3d: false,
   drinks: "none",
 };
 const listeners = new Set<() => void>();
@@ -73,8 +58,6 @@ function set(next: Partial<StageSnapshot>) {
     merged.requested === snapshot.requested &&
     merged.revealed === snapshot.revealed &&
     merged.status === snapshot.status &&
-    merged.pour === snapshot.pour &&
-    merged.pourWords3d === snapshot.pourWords3d &&
     merged.drinks === snapshot.drinks
   ) {
     return;
@@ -101,11 +84,6 @@ export const stage = {
     if (snapshot.status === "fallback" && giraffe === "live") return;
     set({ giraffe });
   },
-  /** chunk side: the pour's 3D drew its first frame (or gave up) */
-  setPour(pour: "live" | "failed", words3d = false): void {
-    if (snapshot.pour === "failed") return;
-    set({ pour, pourWords3d: pour === "live" && words3d });
-  },
   /** chunk side: the first cup is drawn (or the drinks' 3D gave up) */
   setDrinks(drinks: "live" | "failed"): void {
     if (snapshot.drinks === "failed") return;
@@ -123,22 +101,10 @@ export function revealHero(): void {
   set({ revealed: true });
 }
 
-/** load the pour's 3D (idempotent): its chunk, its shaders, its first frame */
-export function requestPour(): void {
-  if (snapshot.pour === "none") set({ pour: "requested" });
-}
-
 /** load the signature drinks' 3D (idempotent) */
 export function requestDrinks(): void {
   if (snapshot.drinks === "none") set({ drinks: "requested" });
 }
-
-/**
- * The hero cup on screen, in client px: its middle and its apparent radius.
- * Written by the 3D camera (src/three/hero/hero-camera.tsx) on every frame it
- * draws; `valid` once it has been written. Mutable on purpose, read per frame.
- */
-export const heroCup = { x: 0, y: 0, radius: 0, valid: false };
 
 export function useStage(): StageSnapshot {
   return useSyncExternalStore(stage.subscribe, stage.getSnapshot, stage.getSnapshot);

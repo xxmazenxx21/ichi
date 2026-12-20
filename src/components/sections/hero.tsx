@@ -17,7 +17,7 @@ const motionOk = "(prefers-reduced-motion: no-preference)";
  * GSAP pin) for ~1.5 screens of scroll on phones and ~1.8 on wide screens.
  * ScrollTrigger writes that progress to scrollState.hero — the 3D stage reads
  * it with damping (src/three/hero): the camera orbits a little and pushes in
- * on the model, the hand-off to the pour. GSAP scrubs only the DOM type out of
+ * on the model. GSAP scrubs only the DOM type out of
  * the way (a plain fade and slide). TODO(ichi): the hero's own scroll story.
  *
  * The model box (#hero-model) is the shot: the poster is the hero's first

@@ -3,8 +3,6 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 
-import { heroCup } from "@/lib/stage";
-
 import { orbitPosition, rig, type HeroLayout } from "../rig";
 import { heroMotion, smooth } from "./motion";
 
@@ -19,10 +17,7 @@ import { heroMotion, smooth } from "./motion";
 //
 // Scroll (heroMotion.progress, 0 → 1): the camera orbits a little, the
 // box widens to the whole screen, and the camera pushes in on the model's
-// cup — the hand-off to the pour. Each layout has its own path.
-//
-// Every frame it also publishes where the cup is on screen (heroCup in
-// src/lib/stage.ts): the pour's lens opens from exactly there.
+// cup. Each layout has its own path.
 
 type Path = {
   /** where the orbit ends, degrees */
@@ -45,14 +40,10 @@ const target = new THREE.Vector3();
 const start = new THREE.Vector3();
 const cup = new THREE.Vector3();
 const position = new THREE.Vector3();
-const cupMiddle = new THREE.Vector3();
-const projected = new THREE.Vector3();
-const cupBounds = new THREE.Sphere();
 
 export function HeroCamera({ view, box }: { view: HTMLElement; box: HTMLElement }) {
   const cameraRef = useRef<THREE.PerspectiveCamera>(null);
   const cupRef = useRef<THREE.Object3D | null>(null);
-  const cupRadius = useRef(0);
 
   useFrame(({ scene }) => {
     const camera = cameraRef.current;
@@ -106,23 +97,6 @@ export function HeroCamera({ view, box }: { view: HTMLElement; box: HTMLElement 
     const fullHeight = bh;
     const fullWidth = bh * camera.aspect;
     camera.setViewOffset(fullWidth, fullHeight, fullWidth / 2 - (bx + bw / 2), -by, v.width, v.height);
-
-    // ---- where the cup is on screen, for the pour's lens
-    const cupObject = cupRef.current;
-    if (cupObject) {
-      if (!cupRadius.current) {
-        new THREE.Box3().setFromObject(cupObject).getBoundingSphere(cupBounds);
-        cupRadius.current = cupBounds.radius;
-      }
-      cupObject.getWorldPosition(cupMiddle);
-      camera.updateMatrixWorld();
-      projected.copy(cupMiddle).project(camera);
-      heroCup.x = v.left + ((projected.x + 1) / 2) * v.width;
-      heroCup.y = v.top + ((1 - projected.y) / 2) * v.height;
-      const depth = camera.position.distanceTo(cupMiddle);
-      heroCup.radius = (cupRadius.current * fullHeight) / (2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
-      heroCup.valid = true;
-    }
   }, -1);
 
   return (

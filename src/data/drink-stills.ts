@@ -2,7 +2,7 @@
 // The signature drinks' stills in public/assets/drinks, smallest first.
 
 import type { DrinkModel } from "./drink-models";
-import type { ImageVariant } from "./image-manifest";
+import type { ImageVariant } from "@/components/picture";
 
 export const drinkStills: Record<DrinkModel, readonly ImageVariant[]> = {
   "hot-chocolate": [{ width: 480, height: 600 }, { width: 800, height: 1000 }],

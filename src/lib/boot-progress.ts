@@ -2,13 +2,13 @@ import { useSyncExternalStore } from "react";
 
 // Real loading progress for the intro (CLAUDE.md §8, scene 0).
 //
-// It tracks what the page's first frame needs before the lens may open onto
-// it: the fonts and the hero poster (critical, registered in boot-tasks.ts).
+// It tracks what the page's first frame needs before the intro may open onto
+// it: the fonts and the framed painting (critical, registered in boot-tasks.ts).
 // Background work registers too, as non-critical — e.g. the 3D stage
 // (src/three/stage.tsx) — so it can be reported and debugged, but it never
-// holds the ring or the iris: the poster covers until the 3D crossfades in.
+// holds the intro: the poster covers until the 3D takes over.
 //
-//   const task = bootProgress.add("hero-3d", { weight: 6, critical: false });
+//   const task = bootProgress.add("stage-3d", { weight: 6, critical: false });
 //   task.report(fraction); // 0 → 1
 //   task.done();
 //

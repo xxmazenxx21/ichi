@@ -18,14 +18,14 @@
      calm         reduced motion: the wordmark and the line
    ========================================================================== */
 
-/* The display face lives here, not in index.css: scripts/vite-plugin-boot-screen.ts
+/* The bold lives here, not in tokens.css: scripts/vite-plugin-boot-screen.ts
    turns every url("/fonts/….woff2") in this file into a data URI, so the boot
    screen and the intro line paint in it from the first frame — no request, no
-   wait, no swap. Keep only tiny faces here (this one is 13 KB). */
+   wait, no swap. Keep only tiny faces here (this one is 18 KB). */
 @font-face {
-  font-family: "Manrope";
-  src: url("/fonts/manrope-800.woff2") format("woff2");
-  font-weight: 800;
+  font-family: "Inter";
+  src: url("/fonts/inter-700.woff2") format("woff2");
+  font-weight: 700;
   /* block, not swap: the bytes are already here. With swap the boot line paints once in
      the fallback, and the React line then counts as a new, larger LCP seconds later. */
   font-display: block;
@@ -62,7 +62,7 @@ html.intro-lock body {
   padding-inline: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
   background-color: var(--intro-maroon);
   color: var(--intro-white);
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -116,9 +116,8 @@ html.intro-lock body {
 .intro-line {
   margin: 0;
   max-inline-size: 14em;
-  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
   font-size: clamp(0.9375rem, 0.85rem + 0.4vw, 1.1875rem);
-  font-weight: 800;
+  font-weight: 700;
   font-synthesis: none;
   /* brackets that line up with the capitals: (COFFEE) */
   font-feature-settings: "case";
@@ -152,7 +151,7 @@ html.intro-lock body {
   display: inline;
 }
 
-/* only the intro's own: the hero's wordmark uses the same class */
+/* only the intro's own: the header's wordmark uses the same class */
 .js[data-intro="full"] .intro .wordmark-letter {
   visibility: hidden;
 }

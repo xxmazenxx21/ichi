@@ -83,6 +83,8 @@ Same maroon/mustard cup + die-cut tree sticker: dark green `#2F4A2E` *(est.)*, m
 
 ### Closest Google Fonts
 
+The website uses **Inter** for all its text, for clarity: the project owner's decision. The picks below are the research behind the brand, not what the site loads.
+
 | Use | Primary pick | Alternatives |
 |---|---|---|
 | Display / big headlines (closest to the wordmark's feel) | **Manrope ExtraBold 800** | Outfit 700–800, Plus Jakarta Sans 800, Sora 700 |

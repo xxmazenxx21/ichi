@@ -11,11 +11,10 @@ description: ichi asset rules — where originals and shipped files live, allowe
   - `source-assets/menu/` — the client's menu
   - `source-assets/brand/` — logo and brand photos
   - the menu photos' originals are in `public/assets/ichi-menu/` (git-ignored, left out of the build)
-  - `source-assets/posters/` — the hero's first frame, one per layout
   - `source-assets/drinks/` — the signature drinks' stills, captured from their 3D
   - `source-assets/fonts/` — original font files
 - `public/assets/` — shipped, optimized files only:
-  - `menu/` · `brand/` · `giraffe/` · `drinks/` · `posters/` · `sounds/` · `textures/`
+  - `menu/` · `brand/` · `giraffe/` · `drinks/` · `sounds/` · `textures/`
 - `public/models/` — shipped `.glb` files, and `textures/` for the maps a shader needs on its own
 - `public/fonts/` — shipped `.woff2` files
 - Names: kebab-case; product files use the exact item slug (e.g. `flat-white.webp`, `flat-white@2x.webp`).
@@ -43,11 +42,11 @@ Client-owned files get "client-provided" as the source.
 
 ## 4. Images (sharp)
 
-- Use a Node script `scripts/images.mjs` with `sharp` (dev dependency). It reads `source-assets/`, writes `public/assets/`. Never hand-export.
-- Product cut-outs keep transparency: AVIF (quality ~55) + WebP (quality ~75), widths 480 and 960.
-- Budgets: product image at 480 w ≤ 60 KB; hero poster and framed painting ≤ 150 KB; any other image ≤ 200 KB.
+- Always a script, never a hand export: `scripts/menu-cutouts.py`, `scripts/giraffe.py`, `scripts/drink-stills.mjs` (`sharp`, dev dependency). Originals in, `public/assets/` out.
+- Cut-outs keep transparency: WebP, 1× and `@2x`.
+- Budgets: product image ≤ 60 KB; framed painting ≤ 150 KB; any other image ≤ 200 KB.
 - Markup: `<picture>` with AVIF then WebP sources, `srcset` + `sizes`, explicit `width` and `height`, `loading="lazy"` and `decoding="async"` — except the page's first frame (the framed painting): eager with `fetchpriority="low"`, because the intro covers it.
-- Real `alt` text: the item name for products; describe what the hero image really shows.
+- Real `alt` text: the item name for products; otherwise what the image really shows.
 
 ## 5. Video (ffmpeg) — only if a task needs it
 
@@ -70,8 +69,8 @@ Videos autoplay muted, `playsinline`, with a poster, and lazy-load below the fol
 
 - `npm run assets:giraffe` (`scripts/giraffe.py`, run by `uv`, which fetches numpy, scipy and Pillow by itself; ~2 min) cuts `brand/art/giraffe-painting.jpeg` and `giraffe-no-carrot.png` into layers → `public/assets/giraffe/` and `src/data/giraffe-layers.ts` (their places). Colour keying only, no AI. Never edit the outputs by hand.
 - After any change run `uv run scripts/giraffe.py --check <dir>` and look at the sheets: every layer on maroon and on white, and the recomposed painting beside the original (mean difference ~2/255).
-- All files together ≤ 3 MB (today 1.4 MB; one visitor downloads ~0.3 MB), each ≤ 200 KB.
-- The neck fills the screen, so it is enlarged with sharpened edges; the painting itself is only 1066 × 1600 px. A larger scan makes this shot sharper with no code change beyond the coordinates.
+- All files together ≤ 3 MB (today 1.3 MB; one visitor downloads ~0.3 MB), each ≤ 200 KB.
+- The neck is only seen behind the carrot and the cup, so it is cut at the painting's own size. The painting is 1066 × 1600 px; a larger scan makes the close-up sharper with no code change beyond the coordinates.
 
 ## 6. 3D models (gltf-transform)
 
@@ -84,9 +83,9 @@ npx @gltf-transform/cli optimize model.glb public/models/model-mobile.glb --comp
 ```
 
 - Budget: ≤ 1.5 MB per GLB.
-- Load with three's `GLTFLoader` + three's bundled meshopt decoder, through `ModelLoader` (`src/three/model-loader.ts`) — not drei `useGLTF`, which sets up a Draco decoder from a CDN. `ModelLoader` reuses the bytes the prepare chunk already started downloading (`src/three/model-preload.ts`), so a GLB is downloaded once. The quality tier picks the desktop or mobile file: set both paths in `MODEL` (`src/three/quality.ts`).
+- Load with three's `GLTFLoader` + three's bundled meshopt decoder, through `ModelLoader` (`src/three/model-loader.ts`) — not drei `useGLTF`, which sets up a Draco decoder from a CDN. The quality tier picks the full or the `-lite` file (`src/three/drinks/drink.ts`).
 - Never use `pivot` as a key in glTF extras (Blender custom properties): three's GLTFLoader reads `extras.pivot` as a real pivot and the node's transform turns into NaN (the part disappears). Use `note` for descriptive text.
-- Keep a model split into named parts so they can move on their own. The hero needs a node named `cup` (the camera aims at it).
+- Keep a model split into named parts so they can move on their own.
 - **The cups and the drinks** are built by script: `scripts/cups/build.py` in Blender (`brand/blender/cups.blend`, one collection per GLB), then `bash scripts/cups/export.sh <raw folder>` → `public/models/`. It runs `webp` + `meshopt`, not `optimize`, which joins and renames the parts the page needs. Each drink has a `-lite` file for the low tier. Judge colours in three.js, never in Cycles.
   - Compression leaves a scale and an offset on each part: animate a parent group, never the part.
   - After a model changes: run `scripts/drink-stills-capture.js` against the dev server, then `npm run drinks:stills`.
@@ -101,10 +100,10 @@ npm run assets:fonts
 # or, with nothing installed: uv run --no-project --with fonttools --with brotli npm run assets:fonts
 ```
 
-- `scripts/fonts.py` (`npm run assets:fonts`) subsets every font in its `FONTS` list: Manrope 800 (13 KB), Inter 400–600 (27 KB), JetBrains Mono 500 (20 KB). Originals and their OFL texts are in `source-assets/fonts/`. Latin subset only (English site).
+- `scripts/fonts.py` (`npm run assets:fonts`) cuts Inter into one file per weight: 400, 600 and 700, ~18 KB each, Latin subset only (English site). The original and its OFL text are in `source-assets/fonts/`. A new weight is a new file: add it there and in `src/tokens.css`.
 - `@font-face` with `font-display: swap` for font files; `block` for the face inlined in `src/critical.css` (with `swap` it paints once in the fallback and LCP moved from ~1.5 s to ~7 s on Slow 4G + 4× CPU, measured).
-- The display font used by the boot screen goes in `src/critical.css` and is inlined as a data URI in the critical CSS (it is tiny), so the first paint never waits for it.
-- No `<link rel="preload" as="font">` by default: on a slow network a preloaded font takes bandwidth from the CSS and the main JS, which FCP and the intro wait for (measured: the 36 KB body font preloaded made both slower). The ring's body font is requested with the main JS (`src/lib/boot-tasks.ts`) and still lands before the hand-off. If a font ever becomes the last thing the intro waits for, list its family in `src/lib/boot-fonts.ts` — the boot-screen plugin then injects the preload with the URL from the built CSS — and measure again.
+- Inter 700, used by the boot screen, is in `src/critical.css` and inlined as a data URI in the critical CSS, so the first paint never waits for it. `/menu` loads it as a file (`src/menu-page.css`).
+- One font is preloaded, the main weight, Inter 400 (`PRELOADED_WEIGHT` in `src/lib/boot-fonts.ts`; the boot-screen plugin writes the tag with the URL from the built CSS), at low priority. Never a second one: on a slow network a preloaded font takes bandwidth from the CSS and the main JS, which FCP and the intro wait for (today's costs ~40 ms of FCP on Slow 4G + 4× CPU). Measure after any change.
 
 ## 8. Sounds
 

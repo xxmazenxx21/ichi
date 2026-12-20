@@ -23,8 +23,6 @@ export const mapsUrl = "#";
 export const brandLines = {
   /** the bio and the cups */
   slogan: "(COFFEE) COSTS LESS THAN THERAPY.",
-  /** the "vivid" campaign */
-  hero: "Make it vivid.",
   /** one line in two halves */
   visit: ["You think you\u2019re stopping for coffee.", "That\u2019s never the whole story."],
 } as const;

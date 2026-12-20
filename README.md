@@ -17,8 +17,6 @@ npm run build                # typecheck + production build
 npm run lint
 npm run preview              # serve the build
 
-npm run assets:placeholders  # write the missing gray placeholder originals
-npm run assets:images        # source-assets/ → public/assets/ + src/data/image-manifest.ts
 npm run assets:fonts         # source-assets/fonts → public/fonts (pip install fonttools brotli)
 npm run assets:menu          # public/assets/ichi-menu → the menu's cut-out cups in public/assets/menu (needs uv)
 npm run assets:giraffe       # brand/art → the giraffe's layers in public/assets/giraffe (needs uv)
@@ -33,7 +31,7 @@ npm run drinks:stills        # encode the signature drinks' stills
 - `src/data/` — the menu and the site's facts (partly placeholders)
 - `src/components/sections/` — one file per section
 - `src/lib/` — motion setup, scroll state, boot progress
-- `src/three/` — the 3D stage, the giraffe, the signature drinks, the hero model
+- `src/three/` — the 3D stage, the giraffe, the signature drinks
 - `scripts/cups/` — the cups and drinks, built in Blender → `public/models/`
 - `source-assets/` — originals, never shipped
 

@@ -9,19 +9,17 @@ import { rig } from "./rig";
 // baked once into a small prefiltered environment map: a big warm key from the
 // upper front-left, a neutral fill, a rim strip behind for the edge, a
 // round top light, and one thin bright strip in front that draws a clean line
-// of light across the model. A poster render should use the same cards
-// (stage-rig.json).
+// of light across the cup.
 //
 // Baked with three's own PMREMGenerator.fromScene rather than drei's
 // <Environment>: same result (a cube rendered from the origin, then
 // prefiltered), without the HDR/EXR/gain-map loaders <Environment> pulls into
 // the chunk.
 
-/** what the cards aim at: the middle of the model */
+/** what the cards aim at */
 const CARD_TARGET = new THREE.Vector3(0, 1, 0);
 
-/** @param intensity the scene's environment intensity, if not the hero's own */
-export function useLightCards(resolution: number, intensity = rig.environment.intensity) {
+export function useLightCards(resolution: number, intensity: number) {
   const get = useThree((s) => s.get);
 
   useLayoutEffect(() => {

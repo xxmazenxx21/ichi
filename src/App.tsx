@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Footer } from "@/components/sections/footer";
 import { Giraffe } from "@/components/sections/giraffe";
-import { Hero } from "@/components/sections/hero";
 import { Intro } from "@/components/sections/intro";
 import { Menu } from "@/components/sections/menu";
 import { Signature } from "@/components/sections/signature";
@@ -15,7 +14,7 @@ import { askTiltPermission } from "@/lib/device-tilt";
 import { ScrollTrigger } from "@/lib/gsap";
 import { media } from "@/lib/motion-tokens";
 import { SmoothScroll } from "@/lib/smooth-scroll";
-import { requestStage, revealHero } from "@/lib/stage";
+import { requestStage, revealPage } from "@/lib/stage";
 
 export default function App() {
   return (
@@ -39,18 +38,14 @@ function Page() {
     // the 3D starts here, not under the intro: parsing it and compiling its shaders
     // would drop frames there, and the matching poster covers until it is live
     requestStage();
-    revealHero(); // a no-op after the intro's own hand-off; a safety net if it could not
+    revealPage(); // a no-op after the intro's own hand-off; a safety net if it could not
     ScrollTrigger.refresh();
     const target =
       document.getElementById("giraffe-heading") ?? document.querySelector<HTMLElement>("main");
     target?.focus({ preventScroll: true });
-    // the giraffe and the hero follow the phone's tilt, except under reduced motion (cafe-motion §10)
-    if (window.matchMedia(media.reduced).matches) return;
-    const cleanups = ["giraffe", "hero"].flatMap((id) => {
-      const surface = document.getElementById(id);
-      return surface ? [askTiltPermission(surface)] : [];
-    });
-    return () => cleanups.forEach((cleanup) => cleanup());
+    // the giraffe follows the phone's tilt, except under reduced motion (cafe-motion §10)
+    const surface = document.getElementById("giraffe");
+    if (surface && !window.matchMedia(media.reduced).matches) return askTiltPermission(surface);
   }, [introOpen]);
 
   return (
@@ -71,7 +66,6 @@ function Page() {
           <Giraffe />
           <Signature />
           <Menu />
-          <Hero />
           <Story />
           <Visit />
         </main>

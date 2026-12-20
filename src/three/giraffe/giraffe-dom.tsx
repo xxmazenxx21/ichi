@@ -5,7 +5,7 @@ import { cameraAt, carrotAt, DEPTH, giraffeAssets, giraffeView, HEAD_PIVOT, MOUT
 import { gsap } from "@/lib/gsap";
 import { stage } from "@/lib/stage";
 
-import { attachLookInput } from "../hero/look-input";
+import { attachLookInput } from "./look-input";
 import { createPose, EAR_JOINT } from "./pose";
 
 // The giraffe without WebGL, for the low tiers: the same layers as images, each moved by one
@@ -26,7 +26,7 @@ const ITEMS: readonly Item[] = [
   { name: "canvas", depth: 0, base: 0.5 },
   { name: "shadow", depth: 0, base: 0.5 },
   { name: "carrot-shadow", depth: 0, base: 0.5 },
-  { name: "neck", depth: DEPTH.neck, base: 2 },
+  { name: "neck", depth: DEPTH.neck, base: 1 },
   { name: "frame", depth: 0, base: 0.5 },
   { name: "ear-left", depth: DEPTH.ears, base: 0.8, head: true },
   { name: "ear-right", depth: DEPTH.ears, base: 0.8, head: true },
@@ -43,17 +43,17 @@ const size = (name: GiraffeLayer) => {
 /** real pixels of the -1x and -2x files */
 const widths = (name: GiraffeLayer) => {
   const { w } = size(name);
-  return name === "neck" ? [w * 2, w * 4] : [w / 2, w];
+  return name === "neck" ? [w, w * 2] : [w / 2, w];
 };
 const srcSet = (name: GiraffeLayer, ext: string) => {
   const [one, two] = widths(name);
   return `${giraffeAssets}/${name}-1x.${ext} ${one}w, ${giraffeAssets}/${name}-2x.${ext} ${two}w`;
 };
 
-export default function GiraffeDom({ section, ownLook }: { section: HTMLElement; /** no 3D stage to read the pointer for us */ ownLook: boolean }) {
+export default function GiraffeDom({ section }: { section: HTMLElement }) {
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => (ownLook ? attachLookInput({ surfaces: [section], calm: false }) : undefined), [ownLook, section]);
+  useEffect(() => attachLookInput(section), [section]);
 
   useEffect(() => {
     const root = rootRef.current;

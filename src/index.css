@@ -26,7 +26,7 @@
    -------------------------------------------------------------------------- */
 
 @theme inline {
-  --font-heading: var(--font-display);
+  --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -147,7 +147,7 @@
     @apply font-sans;
     background-color: var(--sky);
     color: var(--sky-ink);
-    /* single-weight display faces must never be faux-bolded or faux-italicised */
+    /* only the three weights that ship: never faux-bolded or faux-italicised */
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -161,7 +161,7 @@
     outline: 3px solid var(--ring);
     outline-offset: 3px;
   }
-  /* programmatic focus targets (the hero heading after the intro, <main>) are
+  /* programmatic focus targets (the giraffe's heading after the intro, <main>) are
      not controls: no ring */
   [tabindex="-1"]:focus {
     outline: none;
@@ -278,14 +278,15 @@
     inset-inline: 0;
     inset-block-end: 0;
     margin: 0;
-    /* the neck's pattern runs under it: the painting's own ground, rising out of the edge */
+    /* the painting runs under it: its own ground, rising out of the edge */
     padding-block: 6rem calc(100lvh - 100svh + max(1.75rem, 5svh));
     padding-inline: 1.25rem;
     background: linear-gradient(to top, #561d16 0%, rgb(86 29 22 / 0.94) 48%, rgb(86 29 22 / 0) 100%);
     color: var(--color-white);
-    font-family: var(--font-display);
     font-size: clamp(1.25rem, 1rem + 1.1vw, 2rem);
+    font-weight: 700;
     letter-spacing: -0.02em;
+    line-height: 1.25;
     text-align: center;
     text-wrap: balance;
     opacity: 0;
@@ -298,7 +299,7 @@
       padding: 0;
       background: none;
       font-size: clamp(1.75rem, 2.6vw, 2.75rem);
-      line-height: 1.1;
+      line-height: 1.2;
       text-align: start;
     }
   }
@@ -356,11 +357,13 @@
     content: "";
     position: absolute;
     z-index: -2;
-    inset-block-start: 100%;
+    /* 2px under the painting and under the menu: the page never shows through between two sections,
+       whatever the sub-pixels do */
+    inset-block-start: calc(100% - 2px);
     inset-inline: 0;
     /* this section's height less what it shares with the giraffe: --drinks-run and --drinks-overlap,
        set on the giraffe too (giraffe.tsx) */
-    height: calc((var(--drinks-run) - var(--drinks-overlap)) * 1svh);
+    height: calc((var(--drinks-run) - var(--drinks-overlap)) * 1svh + 4px);
     background: var(--color-maroon);
   }
   .drinks-stage {
@@ -421,14 +424,14 @@
   }
   .drinks-reading {
     font-size: 1rem;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--color-cream);
   }
   .drinks-name {
-    font-family: var(--font-display);
-    font-size: clamp(1.75rem, 7.4vw, 3rem);
+    font-size: clamp(1.625rem, 7vw, 3rem);
+    font-weight: 700;
     letter-spacing: -0.03em;
-    line-height: 1.05;
+    line-height: 1.12;
     text-wrap: balance;
   }
   .drinks-line {
@@ -455,8 +458,11 @@
     pointer-events: auto;
     transition: background-color 0.2s var(--ease-ui);
   }
-  .drinks-menu:hover {
-    background: var(--color-cream);
+  /* a mouse only: on a phone the colour would stay after the tap */
+  @media (hover: hover) {
+    .drinks-menu:hover {
+      background: var(--color-cream);
+    }
   }
   .drinks-menu:focus-visible {
     outline-color: var(--color-white);
@@ -574,144 +580,6 @@
     }
     .drinks-still .drinks-name {
       font-size: clamp(1.75rem, 2.6vw, 2.5rem);
-    }
-  }
-}
-
-/* ----------------------------------------------------------------------------
-   1 · hero (src/components/sections/hero.tsx)
-
-   stack  phones and portrait tablets: wordmark / model / line, centred
-   split  wide screens: wordmark and line at the start, the model at the end
-   The model box keeps the poster's aspect (stage-rig.json → framings) and is
-   sized with container units, so it is as big as its cell allows.
-   -------------------------------------------------------------------------- */
-
-@layer components {
-  .hero {
-    position: relative;
-    /* the stage sticks for ~1.5 screens of scroll */
-    height: 250svh;
-    /* horizontal drags turn the model (touch); vertical swipes scroll */
-    touch-action: pan-y pinch-zoom;
-  }
-
-  .hero-stage {
-    position: sticky;
-    inset-block-start: 0;
-    height: 100svh;
-    overflow: clip;
-  }
-
-  .hero-view {
-    position: absolute;
-    inset: 0;
-  }
-
-  .hero-layout {
-    position: relative;
-    display: grid;
-    height: 100%;
-    grid-template-areas: "title" "model" "line";
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    justify-items: center;
-    row-gap: 0.75rem;
-    /* clear of the fixed header */
-    padding-block: calc(var(--header) + env(safe-area-inset-top) + 0.5rem) max(1.75rem, env(safe-area-inset-bottom));
-    padding-inline: 1rem;
-    color: var(--color-maroon);
-  }
-
-  .hero-title {
-    grid-area: title;
-    width: clamp(8.5rem, 38vw, 15rem);
-  }
-
-  .hero-wordmark {
-    width: 100%;
-  }
-
-  /* full-bleed on phones: the model box may use the whole width */
-  .hero-model-cell {
-    grid-area: model;
-    display: grid;
-    place-items: center;
-    width: calc(100% + 2rem);
-    min-height: 0;
-    margin-inline: -1rem;
-    container-type: size;
-  }
-
-  .hero-model {
-    width: min(100cqw, 100cqh * 0.8);
-    aspect-ratio: 4 / 5;
-  }
-
-  .hero-model picture,
-  .hero-poster {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  /* Faded out under the live 3D (opacity, so its alt stays readable) */
-  .hero-poster {
-    transition: opacity 0.6s var(--ease-scene);
-  }
-
-  .hero[data-stage="live"] .hero-poster {
-    opacity: 0;
-  }
-
-  .hero-line {
-    grid-area: line;
-    font-family: var(--font-display);
-    font-size: clamp(1.75rem, 8vw, 2.5rem);
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-    text-align: center;
-    text-wrap: balance;
-  }
-
-  @media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
-    .hero {
-      height: 280svh;
-    }
-
-    .hero-layout {
-      grid-template-areas: ". model" "title model" "line model" ". model";
-      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-      grid-template-rows: 1fr auto auto 1fr;
-      justify-items: start;
-      column-gap: clamp(1rem, 3vw, 3rem);
-      row-gap: clamp(1.25rem, 2.5vw, 2rem);
-      padding-block: clamp(1rem, 4svh, 2.5rem);
-      padding-inline: clamp(2rem, 7vw, 8rem) clamp(1rem, 3vw, 3rem);
-    }
-
-    .hero-title {
-      width: min(100%, 27rem);
-    }
-
-    .hero-model-cell {
-      width: 100%;
-      margin-inline: 0;
-    }
-
-    .hero-model {
-      width: min(100cqw, 100cqh);
-      aspect-ratio: 1;
-    }
-
-    .hero-line {
-      font-size: clamp(2rem, 3.4vw, 3.75rem);
-      text-align: start;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .hero {
-      height: auto;
     }
   }
 }

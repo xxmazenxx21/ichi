@@ -1,19 +1,18 @@
 import { createRoot, extend, type ReconcilerRoot, type RenderProps } from "@react-three/fiber";
 import { Component, Suspense, useInsertionEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { Group, InstancedMesh, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, ShaderMaterial } from "three";
+import { Group, PerspectiveCamera } from "three";
 
 // Our own <Canvas> (R3F's createRoot, the documented custom-canvas route).
 //
 // Why not R3F's <Canvas>: it registers the whole THREE namespace as JSX
 // elements (`extend(THREE)`), which keeps every three class in the bundle —
 // tree-shaking cannot remove a namespace passed around as a value. Here only
-// the classes that are really rendered as JSX are registered: ours (mesh,
-// shaderMaterial, primitive is built in) and what drei's View,
-// ContactShadows and PerspectiveCamera render inside. A new JSX element in a
+// the classes that are really rendered as JSX are registered: ours (group) and
+// what drei's View and PerspectiveCamera render inside. A new JSX element in a
 // later scene must be added to this list (R3F throws a clear error if not).
 // No pointer-event manager either: nothing in the 3D is clicked (the canvas
-// has pointer-events: none; the model's look-at reads window events).
-extend({ Group, InstancedMesh, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, ShaderMaterial });
+// has pointer-events: none; the giraffe's look reads window events).
+extend({ Group, PerspectiveCamera });
 
 type StageRootProps = Omit<RenderProps<HTMLCanvasElement>, "size"> & {
   className?: string;
@@ -66,7 +65,7 @@ export function StageRoot({ className, ...props }: StageRootProps) {
   // Follow the BOX, never the canvas: R3F's gl.setSize(w, h, updateStyle)
   // writes the size as inline px onto the <canvas>, so after the first frame
   // the canvas no longer follows its container and an observer on it never
-  // fires again. That was the "blank hero after a resize": R3F kept its first
+  // fires again. That was a "blank 3D after a resize": R3F kept its first
   // size, so every View's scissor and on-screen test used stale numbers (R3F's
   // own <Canvas> measures a wrapper div for the same reason). The box is
   // 100% of .stage-canvas (100lvh): the phone URL bar never resizes it.

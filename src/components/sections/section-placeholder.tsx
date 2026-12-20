@@ -45,14 +45,14 @@ export function SectionPlaceholder({ id, name, title, copy, tone = "day", childr
         aria-hidden
         className="absolute inset-y-0 start-3 flex items-center opacity-25 select-none sm:start-6"
       >
-        <span className="writing-vertical rotate-180 font-display text-2xl sm:text-4xl">{name}</span>
+        <span className="writing-vertical rotate-180 text-2xl font-bold sm:text-4xl">{name}</span>
       </span>
 
       <div className="flex flex-col items-start gap-6">
         <h2
           id={headingId}
           className={cx(
-            "max-w-[14em] font-display text-4xl leading-[1.02] tracking-tight text-balance sm:text-7xl",
+            "max-w-[14em] text-4xl leading-[1.12] font-bold tracking-tight text-balance sm:text-6xl lg:text-7xl",
             tone === "day" && "text-maroon",
           )}
         >

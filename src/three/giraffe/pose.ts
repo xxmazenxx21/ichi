@@ -1,8 +1,7 @@
 import { giraffeView, popAt } from "@/lib/giraffe-plan";
 
-import { look, LOOK_HOLD_MS } from "../hero/look-input";
-import { constrainLook, PITCH_MAX, YAW_MAX } from "../hero/look-limits";
-import { damp } from "../hero/motion";
+import { look, LOOK_HOLD_MS } from "./look-input";
+import { constrainLook, PITCH_MAX, YAW_MAX } from "./look-limits";
 
 // What moves on its own clock, for both renderers (giraffe-scene.tsx, giraffe-dom.tsx):
 // the look, inside the shared limits and then a good deal smaller (it is a painting),
@@ -13,6 +12,9 @@ const YAW_SHARE = 0.3;
 const PITCH_SHARE = 0.5;
 const TWITCH = { degrees: 5, seconds: 0.55, every: [5, 11] } as const;
 const RAD = Math.PI / 180;
+
+/** frame-rate independent exponential approach (lambda ~ 1/s) */
+const damp = (current: number, target: number, lambda: number, dt: number) => current + (target - current) * (1 - Math.exp(-lambda * dt));
 
 export type GiraffePose = {
   /** radians; right and up are positive */

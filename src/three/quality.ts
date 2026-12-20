@@ -1,20 +1,18 @@
 import { getGPUTier } from "@pmndrs/detect-gpu";
 
-// Quality tiers (cafe-motion §5). They only change quality — resolution,
-// effects, mesh density. They never remove the story, the lens, the hero
-// model, the drinks or the menu.
+// Quality tiers (cafe-motion §5). They only change quality — resolution and
+// mesh density. They never remove the story, the drinks or the menu.
 //
-//   level  name   DPR max            finish (vignette + grain)   env map   contact shadow
-//   0      low    1                  off                         64 px     256 px
-//   1      low+   1                  off                         128 px    256 px
-//   2      mid    1.5                on                          128 px    512 px
-//   3      high   2 (phones 1.5)     on                          256 px    1024 px
+//   level  name   DPR max            env map   giraffe   drinks
+//   0      low    1                  64 px     images    -lite models
+//   1      low+   1                  128 px    images    -lite models
+//   2      mid    1.5                128 px    3D        full models
+//   3      high   2 (phones 1.5)     256 px    3D        full models
 //
-// The GPU tier picks the starting level and the model (phones and weak GPUs
-// get the mobile GLB, about half the triangles); drei's PerformanceMonitor
-// then steps the level down at runtime if frames drop (and back up, never
-// above where it started). Only DPR and the finish change at runtime: the
-// environment and the contact shadow are baked once, the model never swaps.
+// The GPU tier picks the starting level; drei's PerformanceMonitor then steps
+// it down at runtime if frames drop (and back up, never above where it
+// started). Only the DPR changes at runtime: the environment is baked once,
+// the models never swap.
 
 /** where scripts/vite-plugin-gpu-benchmarks.ts serves detect-gpu's data (same origin, no CDN) */
 const BENCHMARKS_URL = `${import.meta.env.BASE_URL}gpu-benchmarks`;
@@ -29,22 +27,15 @@ export type Quality = {
   gpu: string;
   detection: string;
   phone: boolean;
-  /** the hero's GLB, or null while the hero shows its placeholder cylinder */
-  model: string | null;
   envResolution: number;
-  shadowResolution: number;
 };
 
-export type LevelSettings = { dpr: number; finish: boolean };
-
-export function levelSettings(level: QualityLevel, phone: boolean): LevelSettings {
+/** the DPR cap of a level */
+export function maxDpr(level: QualityLevel, phone: boolean): number {
   const desktopMax = level >= 3 ? 2 : level === 2 ? 1.5 : 1;
   // CLAUDE.md §10: DPR cap 1.5 on phones, 2 on desktop
-  return { dpr: phone ? Math.min(desktopMax, 1.5) : desktopMax, finish: level >= 2 };
+  return phone ? Math.min(desktopMax, 1.5) : desktopMax;
 }
-
-// TODO(ichi): `${import.meta.env.BASE_URL}models/<name>.glb` and its -mobile version
-const MODEL: { desktop: string | null; phone: string | null } = { desktop: null, phone: null };
 
 /** `?quality=low|mid|high` forces a level (QA: compare tiers on one machine) */
 function forcedLevel(): QualityLevel | null {
@@ -82,8 +73,6 @@ export async function detectQuality(): Promise<Quality | null> {
     gpu: result.gpu ?? "unknown",
     detection: result.type,
     phone,
-    model: phone || level <= 1 ? MODEL.phone : MODEL.desktop,
     envResolution: level >= 3 ? 256 : level >= 1 ? 128 : 64,
-    shadowResolution: level >= 3 ? 1024 : level === 2 ? 512 : 256,
   };
 }

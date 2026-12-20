@@ -8,8 +8,6 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "assets:placeholders": "node scripts/placeholders.mjs",
-    "assets:images": "node scripts/images.mjs",
     "assets:fonts": "python -P scripts/fonts.py",
     "assets:menu": "uv run scripts/menu-cutouts.py",
     "assets:giraffe": "uv run scripts/giraffe.py",

@@ -12,13 +12,11 @@ TODO(ichi): the official vector logo, product photos and menu, one row each.
 
 ## Fonts
 
-All three are free for commercial use and self-hosted. The license texts ship in the repo beside the originals.
+Free for commercial use and self-hosted. The license text ships in the repo beside the original.
 
 | Asset | File(s) | Source URL | Author | License | Notes |
 | ----- | ------- | ---------- | ------ | ------- | ----- |
-| Manrope 800 | `source-assets/fonts/manrope.ttf` → `public/fonts/manrope-800.woff2` | https://fonts.google.com/specimen/Manrope | The Manrope Project Authors | SIL OFL 1.1 (`manrope-OFL.txt`) | headings and the intro line; one weight, Latin subset, inlined in the boot screen |
-| Inter 400–600 | `source-assets/fonts/inter.ttf` → `public/fonts/inter.woff2` | https://fonts.google.com/specimen/Inter | The Inter Project Authors | SIL OFL 1.1 (`inter-OFL.txt`) | body; Latin subset |
-| JetBrains Mono 500 | `source-assets/fonts/jetbrains-mono.ttf` → `public/fonts/jetbrains-mono-500.woff2` | https://fonts.google.com/specimen/JetBrains+Mono | The JetBrains Mono Project Authors | SIL OFL 1.1 (`jetbrains-mono-OFL.txt`) | small details (origin cards); one weight, Latin subset; not used on the page today |
+| Inter 400, 600, 700 | `source-assets/fonts/inter.ttf` → `public/fonts/inter-400.woff2`, `inter-600.woff2`, `inter-700.woff2` | https://fonts.google.com/specimen/Inter | The Inter Project Authors | SIL OFL 1.1 (`inter-OFL.txt`) | all the site's text; one file per weight, Latin subset; the 700 is inlined in the boot screen |
 
 ## Placeholders
 
@@ -28,7 +26,6 @@ All three are free for commercial use and self-hosted. The license texts ship in
 | signature drink stills | `source-assets/drinks/` → `public/assets/drinks/` | captured from the page's own 3D | this project | original work | capture again when a model changes |
 | the menu's cups | `public/assets/ichi-menu/` (git-ignored) → `scripts/menu-cutouts.py` → `public/assets/menu/` | pictures supplied by the project owner, edited with Google Gemini | this project | TODO(ichi): they start from another café's product photos, so replace them with ichi's own photos, or get permission, before launch | backgrounds removed on this machine; the hot chocolate is the page's own 3D still |
 | ichi wordmark and favicon | `brand/logo/ichi-logo.svg`, `src/components/brand/brand-paths.ts`, `public/favicon.svg` | vector fitted for this project to the café's logo image, `brand/logo/ichi-logo-source.png` | this project | the mark belongs to ichi | stand-in: replace with the official vector |
-| hero posters | `source-assets/posters/` → `public/assets/posters/` | captured from the page's own 3D stage | this project | original work | stand-in cup; render again from the final model |
 
 ## Libraries
 
@@ -38,7 +35,7 @@ All three are free for commercial use and self-hosted. The license texts ship in
 | @gsap/react | `@gsap/react` | https://github.com/greensock/react | GreenSock / Webflow | GSAP Standard license | `useGSAP` hook |
 | Lenis | `lenis` | https://github.com/darkroomengineering/lenis | darkroom.engineering | MIT | smooth wheel scroll |
 | Motion | `motion` | https://motion.dev | Matt Perry | MIT | component UI motion |
-| sharp (dev) | `sharp` | https://sharp.pixelplumbing.com | Lovell Fuller | Apache-2.0 | `scripts/images.mjs`, `scripts/placeholders.mjs`, `scripts/drink-stills.mjs`; not shipped |
+| sharp (dev) | `sharp` | https://sharp.pixelplumbing.com | Lovell Fuller | Apache-2.0 | `scripts/drink-stills.mjs`; not shipped |
 | NumPy, SciPy, Pillow (build, Python) | `scripts/giraffe.py` | https://numpy.org · https://scipy.org · https://python-pillow.org | their authors | BSD-3-Clause · BSD-3-Clause · MIT-CMU | cuts the giraffe painting into layers; not shipped |
 | rembg, BiRefNet (the model), PyMatting, OpenCV (build, Python) | `scripts/menu-cutouts.py` | https://github.com/danielgatis/rembg · https://github.com/ZhengPeng7/BiRefNet · https://github.com/pymatting/pymatting · https://github.com/opencv/opencv-python | their authors | MIT · MIT · MIT · Apache-2.0 | cuts out the menu's cups, locally; not shipped |
 | fontTools + brotli (build, Python) | `scripts/fonts.py` | https://github.com/fonttools/fonttools | fontTools authors | MIT | font subsetting, not shipped |
@@ -47,7 +44,7 @@ All three are free for commercial use and self-hosted. The license texts ship in
 | @gltf-transform/cli 4.5 (dev) | `@gltf-transform/cli` | https://gltf-transform.dev | Don McCurdy | MIT | optimizes (meshopt + quantization), validates and inspects GLBs; not shipped |
 | three.js 0.187 | `three` | https://threejs.org | mrdoob and three.js authors | MIT | the 3D stage (lazy chunk); its meshopt decoder ships inline with the chunk, nothing fetched from a CDN |
 | React Three Fiber 9.8 | `@react-three/fiber` | https://github.com/pmndrs/react-three-fiber | Paul Henschel and Poimandres | MIT | React renderer for the one page canvas |
-| drei 10.7 | `@react-three/drei` | https://github.com/pmndrs/drei | Poimandres | MIT | `View`, `ContactShadows`, `PerformanceMonitor`, `PerspectiveCamera` (the studio light is baked with three's own `PMREMGenerator`, which keeps drei's HDR/EXR/gain-map loaders out of the 3D chunk) |
+| drei 10.7 | `@react-three/drei` | https://github.com/pmndrs/drei | Poimandres | MIT | `View`, `PerformanceMonitor`, `PerspectiveCamera` (the studio light is baked with three's own `PMREMGenerator`, which keeps drei's HDR/EXR/gain-map loaders out of the 3D chunk) |
 | detect-gpu 6.0 | `@pmndrs/detect-gpu` (renamed from `detect-gpu`) | https://github.com/pmndrs/detect-gpu | Tim van Scherpenzeel and Poimandres | MIT | GPU tier at start; its benchmark data is served from our own origin at `/gpu-benchmarks/` (`scripts/vite-plugin-gpu-benchmarks.ts`), never from unpkg |
 | r3f-perf 7.2 (dev) | `r3f-perf` | https://github.com/utsuboco/r3f-perf | Renaud Rohlinger | MIT | dev-only performance overlay (`?perf` in dev); never in the production bundle |
 | @types/three (dev) | `@types/three` | https://github.com/three-types/three-ts-types | three-types contributors | MIT | types only |

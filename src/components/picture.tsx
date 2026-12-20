@@ -1,21 +1,22 @@
 import type { ComponentProps } from "react";
 
-import type { ImageVariant } from "@/data/image-manifest";
+/** one size of an image that really exists in public/ */
+export type ImageVariant = { width: number; height: number };
 
 export type PictureProps = Omit<
   ComponentProps<"img">,
   "src" | "srcSet" | "width" | "height" | "alt" | "sizes" | "loading" | "fetchPriority"
 > & {
-  /** public folder, e.g. "/assets/products" */
+  /** public folder, e.g. "/assets/drinks" */
   dir: string;
-  /** file stem, e.g. "rose-cloud-matcha" → rose-cloud-matcha-480.avif */
+  /** file stem, e.g. "iced-matcha" → iced-matcha-480.avif */
   name: string;
-  /** from src/data/image-manifest.ts, smallest first */
+  /** smallest first (src/data/drink-stills.ts) */
   variants: readonly ImageVariant[];
   alt: string;
   /** the slot width — tell the browser how wide it renders, e.g. "(min-width: 768px) 240px, 45vw" */
   sizes: string;
-  /** above-the-fold hero only: eager + high fetch priority. Everything else stays lazy. */
+  /** above the fold only: eager + high fetch priority. Everything else stays lazy. */
   priority?: boolean;
   pictureClassName?: string;
 };

@@ -7,6 +7,7 @@ import { giraffeRects, type GiraffeLayer } from "@/data/giraffe-layers";
 import { cameraAt, carrotAt, DEPTH, FOV, giraffeView, HEAD_PIVOT, MOUTH, mouthNow, popAt, type GiraffeCamera } from "@/lib/giraffe-plan";
 import { stage } from "@/lib/stage";
 
+import { attachLookInput } from "./look-input";
 import { createPose, EAR_JOINT } from "./pose";
 import { loadDepth, loadLayer, releaseTexture } from "./textures";
 
@@ -147,6 +148,11 @@ export default function GiraffeScene({ view, phone }: { view: HTMLElement; phone
     });
     ro.observe(view);
     return () => ro.disconnect();
+  }, [view]);
+
+  useEffect(() => {
+    const section = view.closest("section");
+    return section ? attachLookInput(section) : undefined;
   }, [view]);
 
   useFrame(({ scene: own }, delta) => {

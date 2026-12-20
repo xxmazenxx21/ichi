@@ -13,23 +13,20 @@
 //
 //   s     0 …  8   the framed painting
 //         8 …  90  pop out: the layers part, the camera comes closer
-//        90 … 140  the giraffe looks around
-//       140 … 230  down the neck, until the porcelain fills the screen
-//       230 … 245  hold
-//       245 … 312  back up to the mouth
-//       318 … 385  the trade: the carrot slides out as the hot chocolate slides in (drinks-plan.ts)
-//       378 … 400  "Traded the carrot. Obviously."
-//       385 … 440  hold, then the painting scrolls away and the cup goes on alone
+//        90 … 160  straight in to the carrot
+//       166 … 233  the trade: the carrot slides out as the hot chocolate slides in (drinks-plan.ts)
+//       226 … 246  "Traded the carrot. Obviously."
+//       233 … 288  hold, then the painting scrolls away and the cup goes on alone
 
 import { PAINTING } from "@/data/giraffe-layers";
 
 /** svh of scroll while the stage is stuck */
-export const GIRAFFE_RUN = 440;
+export const GIRAFFE_RUN = 288;
 
 /** the carrot's way out; the cup's way in is the same curve */
-export const CARROT = { from: 318, to: 385 } as const;
+export const CARROT = { from: 166, to: 233 } as const;
 /** the line beside the trade: in, and out again before the painting leaves */
-export const TRADE_LINE = { from: 378, to: 398, out: GIRAFFE_RUN - 9 } as const;
+export const TRADE_LINE = { from: 226, to: 246, out: GIRAFFE_RUN - 9 } as const;
 
 /** the painting's ground where the intro meets it: the intro's maroon turns into this */
 export const PAINTED_GROUND = "#561d16";
@@ -89,30 +86,19 @@ export const smooth = (a: number, b: number, v: number) => {
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const mixZoom = (a: number, b: number, t: number) => a * Math.exp(Math.log(b / a) * t);
 
-/** the neck's width at a height of the painting (measured on the layer) */
-const neckWidth = (y: number) => 170 + 92 * clamp01((y - 1080) / 470) ** 1.25;
-
 /** the camera's stops for a stage of w × h px */
 function shots(w: number, h: number) {
   // the frame with a little wall around it
   const framed: Shot = { x: PAINTING.width / 2, y: PAINTING.height / 2, zoom: Math.min((w * 0.92) / FRAME_BOX.width, (h * 0.92) / FRAME_BOX.height) };
   // ears and horns in view
   const face: Shot = { x: 535, y: 600, zoom: Math.min(w / 960, h / 1150) };
-  // only porcelain: as wide as the neck is at the top of the screen
-  const neck: Shot = { x: 549, y: 1470, zoom: 0 };
-  for (let i = 0, top = 1400; i < 8; i++) {
-    neck.zoom = w / (neckWidth(top) * 0.93);
-    const half = h / 2 / neck.zoom;
-    neck.y = Math.min(1480, 1572 - half);
-    top = neck.y - half;
-  }
   // the mouth with the whole carrot (wide screens) or most of it, and never past the canvas
   const mouth: Shot = { x: 533, y: 0, zoom: Math.max(w / 1030, h / 1080) };
   mouth.y = Math.min(935, 1585 - h / 2 / mouth.zoom);
   mouth.x = mix(543, 533, clamp01(w / mouth.zoom / 1030));
   // empty canvas, beside the neck: where the intro's maroon turns into the painting
   const ground: Shot = { x: 895, y: 1310, zoom: Math.max(w / 310, h / 520) };
-  return { framed, face, neck, mouth, ground };
+  return { framed, face, mouth, ground };
 }
 
 /**
@@ -120,7 +106,7 @@ function shots(w: number, h: number) {
  * with a phone's URL bar out (100svh): the shots are composed for that.
  */
 export function cameraAt(s: number, reveal: number, w: number, h: number, fold: number, out: GiraffeCamera): void {
-  const { framed, face, neck, mouth, ground } = shots(w, fold);
+  const { framed, face, mouth, ground } = shots(w, fold);
   let { x, y, zoom } = framed;
   if (s > 8) {
     const t = smooth(8, 90, s);
@@ -128,19 +114,12 @@ export function cameraAt(s: number, reveal: number, w: number, h: number, fold: 
     y = mix(framed.y, face.y, t);
     zoom = mixZoom(framed.zoom, face.zoom, t);
   }
-  if (s > 140) {
-    // down first, then in
-    const move = smooth(140, 216, s);
-    x = mix(face.x, neck.x, move);
-    y = mix(face.y, neck.y, move);
-    zoom = mixZoom(face.zoom, neck.zoom, smooth(152, 230, s));
-  }
-  if (s > 245) {
-    // out first, then up
-    const move = smooth(256, 312, s);
-    x = mix(neck.x, mouth.x, move);
-    y = mix(neck.y, mouth.y, move);
-    zoom = mixZoom(neck.zoom, mouth.zoom, smooth(245, 300, s));
+  if (s > 90) {
+    // straight to the carrot
+    const t = smooth(90, 160, s);
+    x = mix(face.x, mouth.x, t);
+    y = mix(face.y, mouth.y, t);
+    zoom = mixZoom(face.zoom, mouth.zoom, t);
   }
   if (reveal < 1) {
     // a straight pull back: the middle of the screen moves with the size, so nothing swings
@@ -154,13 +133,13 @@ export function cameraAt(s: number, reveal: number, w: number, h: number, fold: 
   out.y = y + (h - fold) / 2 / zoom;
   out.zoom = zoom;
   out.distance = (h * LENS) / zoom;
-  // a slow walk past the painting while the giraffe looks around
-  out.drift = 150 * (smooth(20, 80, s) * -1 + smooth(80, 165, s) * 2 - smooth(165, 225, s));
+  // a step to the side as it pops out, and back in front of it for the trade
+  out.drift = -150 * (smooth(20, 80, s) - smooth(84, 160, s));
 }
 
 /** how far the layers have parted, 0 (flat) → 1 */
 export function popAt(s: number): number {
-  return smooth(8, 90, s) - 0.8 * smooth(150, 225, s) + 0.45 * smooth(245, 312, s);
+  return smooth(8, 90, s) - 0.35 * smooth(90, 160, s);
 }
 
 /** the carrot's way out */

@@ -1,24 +1,14 @@
-// Fonts the intro's ring waits for (boot-tasks.ts), shared with the build
-// (scripts/vite-plugin-boot-screen.ts) — keep this file free of imports.
+// The page's font, shared with the build (scripts/vite-plugin-boot-screen.ts): keep this
+// file free of imports.
 //
-// The heading face is inlined in index.html (src/critical.css), so its task
-// settles at once; the body face is a file, requested with the main JS.
+// One family, three files: 700 is inlined in index.html (src/critical.css), so the intro's
+// line paints with it at once; 400 is preloaded from the HTML, at low priority; 600 is
+// requested with the main JS (boot-tasks.ts).
 //
-// Rule (measured on Slow 4G for the first version of this page): do not
-// preload the body font. The intro waits for the main JS, and every
-// byte fetched before it delays it — and FCP, since the CSS shares the same
-// pipe. A 36 KB face preloaded made the intro ~0.2 s later and FCP ~0.1 s
-// later; requested with the main JS it still landed ~0.8 s before it was needed.
-//
-// Preload a family here (the plugin then adds <link rel="preload" as="font">
-// with the URL the built CSS really uses) only if it ever becomes the last
-// thing the intro waits for — and measure again.
+// Preloading costs a little on a slow network, where every byte fetched before the main JS
+// delays the intro: keep it to the one weight, and measure before adding to it.
 
-/** the display face: the intro line and the headings (--font-display) */
-export const HEADING_FONT_FAMILY = "Manrope";
+export const FONT_FAMILY = "Inter";
 
-/** the body face: the hero's text */
-export const BODY_FONT_FAMILY = "Inter";
-
-/** ring fonts to preload from index.html — empty on purpose, see above */
-export const PRELOADED_RING_FONTS: readonly string[] = [];
+/** the weight index.html preloads; the plugin reads its URL from src/tokens.css or the built CSS */
+export const PRELOADED_WEIGHT = 400;

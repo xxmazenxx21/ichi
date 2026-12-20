@@ -1,6 +1,6 @@
 ---
 name: cafe-motion
-description: ichi motion rules — which library owns which element, Lenis + ScrollTrigger setup, the single 3D canvas and quality tiers, the lens system, mobile touch equivalents, and how the hero model moves. Read before any animation, scroll, 3D, shader or interaction work on the ichi page.
+description: ichi motion rules — which library owns which element, Lenis + ScrollTrigger setup, the single 3D canvas and quality tiers, the lens system, mobile touch equivalents, and how the giraffe, the drinks and the menu move. Read before any animation, scroll, 3D, shader or interaction work on the ichi page.
 ---
 
 # cafe-motion
@@ -13,13 +13,13 @@ Never animate the same element + property with two libraries. Pick the owner fro
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | GSAP + ScrollTrigger (`gsap`, `@gsap/react`) | everything linked to scroll: pinned scenes, scrubbed timelines, section progress values, the intro timeline, DrawSVG strokes, MorphSVG shapes, SplitText headlines, the page day→night color | per-frame 3D math, UI enter/exit of React components   |
 | Lenis                                        | smooth wheel scrolling — one instance for the whole page                                                                                                                                                          | anything else                                          |
-| R3F `useFrame`                               | per-frame 3D: the hero model's look-at, idle motion, shader uniforms, camera damping                                                                                                                                  | DOM elements                                           |
+| R3F `useFrame`                               | per-frame 3D: the giraffe's look, idle motion, shader uniforms, cameras                                                                                                                                  | DOM elements                                           |
 | Motion (`motion/react`)                      | component UI: menu tabs (`layoutId` indicator), card hover/tap, item dialog/drawer enter/exit (`AnimatePresence`), drawer drag-to-close, buttons, sound toggle                                                    | scroll-linked animation                                |
 | Anime.js v4                                  | small self-contained SVG loops: steam wisps on hot drinks, small decorative line drawings                                                                                                                         | scroll-linked animation, anything GSAP already touches |
 | CSS                                          | color/background hover, focus rings, reduced-motion fallbacks                                                                                                                                                     | complex sequences                                      |
 | React Bits / 21st.dev piece                  | its own internals                                                                                                                                                                                                 | — never animate its internals from outside             |
 
-**Bridge between GSAP and 3D:** GSAP never tweens three.js objects directly. ScrollTrigger writes plain numbers into a shared store (`src/lib/scroll-state.ts`, e.g. `scrollState.hero = 0..1`), and `useFrame` reads them and applies them with damping (`maath` `easing.damp`). One writer, one reader.
+**Bridge between GSAP and 3D:** GSAP never tweens three.js objects directly. a scrubbed timeline writes one plain number, kept beside the scene's choreography (`giraffeView.s` in `src/lib/giraffe-plan.ts`, `drinksView.s` in `src/lib/drinks-plan.ts`), and `useFrame` draws the scene as a pure function of it. One writer, one reader.
 
 ## 2. Smooth scroll setup (once, at the app root)
 
@@ -63,41 +63,38 @@ gsap.ticker.lagSmoothing(0);
 
 - **One transparent canvas for the whole page** (`src/three/stage.tsx`), fixed behind the DOM, with a drei `<View>` per section (`<View.Port />` inside it). Never a second canvas. It is transparent: the background behind the 3D is the page's own, so posters, page and 3D match to the pixel.
 - The canvas is our own `StageRoot` (`src/three/stage-root.tsx`, R3F `createRoot`), not R3F's `<Canvas>`, which registers the whole THREE namespace and keeps all of three in the bundle. A new three element used in JSX (in our code or inside a drei piece) must be added to its `extend({ ... })` list.
-- The 3D code is a lazy chunk (`React.lazy` + `Suspense`), loaded when the intro has closed. Beside it, the small prepare chunk (`src/three/prepare.ts`) runs detect-gpu and starts the tier's GLB download at once, so model and code download in parallel. The hero's first paint is a poster `<img>` rendered from the same camera, so the swap does not jump.
-- Quality tier at start with `detect-gpu` (`getGPUTier`) — its benchmark files are self-hosted (`scripts/vite-plugin-gpu-benchmarks.ts`, `benchmarksURL`), never a third-party CDN. The tier decides the DPR cap (`[1, 1.5]` max on phones, `[1, 2]` on desktop), the GLB (desktop or mobile) and whether the finish shader (vignette + grain, our own `src/three/finish.tsx`, not an EffectComposer) is on. Then drei `PerformanceMonitor` steps down at runtime if FPS drops.
+- The 3D code is a lazy chunk (`React.lazy` + `Suspense`), loaded when the intro has closed. Beside it, the small prepare chunk (`src/three/prepare.ts`) runs detect-gpu at once. The giraffe's first paint is a poster `<img>` placed by the same camera, so the swap does not jump. Reduced motion never downloads it.
+- Quality tier at start with `detect-gpu` (`getGPUTier`) — its benchmark files are self-hosted (`scripts/vite-plugin-gpu-benchmarks.ts`, `benchmarksURL`), never a third-party CDN. The tier decides the DPR cap (`[1, 1.5]` max on phones, `[1, 2]` on desktop), the drinks' GLBs (full or `-lite`) and whether the giraffe is 3D or images. Then drei `PerformanceMonitor` steps down at runtime if FPS drops.
 - Render only while a View is on screen and the tab is visible (`frameloop` "demand" otherwise).
 - Testing: `?quality=low|mid|high` forces a tier (dev and production builds).
-- Scroll scenes use a CSS `position: sticky` stage inside a tall section (`svh` units), with ScrollTrigger only writing progress into `scrollState` (`src/lib/scroll-state.ts`) — no GSAP pin, unless a scene really needs one (then say why).
+- Scroll scenes use a CSS `position: sticky` stage inside a tall section (`svh` units), with ScrollTrigger only writing the scene's position — no GSAP pin, unless a scene really needs one (then say why).
 
-| Tier      | DPR max | Finish (our shader; CA will need the scene texture)            | Textures | Glass / transmission       | Hero lens                                            |
-| --------- | ------- | -------------------------------------------------------------- | -------- | -------------------------- | ---------------------------------------------------- |
-| low (0–1) | 1       | none                                                           | 1K       | cheap fake glass           | 2D CSS mask over a pre-rendered "lens view" image |
-| mid (2)   | 1.5     | vignette + grain                                               | 1K–2K    | refraction buffer          | WebGL mask                                           |
-| high (3)  | 2       | vignette + grain + light chromatic aberration at the lens edge | 2K       | refraction buffer + CA     | WebGL mask                                           |
+| Tier      | DPR max          | Giraffe | Drinks        | Environment map |
+| --------- | ---------------- | ------- | ------------- | --------------- |
+| low (0–1) | 1                | images  | `-lite` GLBs  | 64–128 px       |
+| mid (2)   | 1.5              | 3D      | full GLBs     | 128 px          |
+| high (3)  | 2 (phones 1.5)   | 3D      | full GLBs     | 256 px          |
 
-Tiers only change quality. They never remove the story, the lens, the hero model, the drinks or the menu.
+Tiers only change quality. They never remove the story, the lens, the giraffe, the drinks or the menu.
 
 ## 6. The lens system (planned, not built)
 
 - One `LensProvider` (`src/lib/lens.tsx`) owns the lens state: position, radius, active. Sections read it and decide how to reveal.
 - Desktop: the lens follows the pointer (radius ~90 px), damped. Shown only over sections that use it; the native cursor stays usable for links and buttons.
 - Mobile: long-press (≥ 350 ms, finger moved < 8 px) turns the lens on at ~60 px **above** the finger (radius ~70 px). While active, only that element gets `touch-action: none`; lifting the finger ends it. A quick swipe must always scroll — the lens must never trap scrolling.
-- Reveals: hero → WebGL mask uniform · signature drinks → to decide · menu → reveal the hidden card on hit.
+- Reveals: signature drinks → to decide · menu → reveal the hidden card on hit.
 - A one-time hint teaches it: one line for touch (hold), one for desktop (move).
 
 ## 7. Device tilt (mobile)
 
-- iOS: `DeviceOrientationEvent.requestPermission()` must run inside a user gesture, and the intro plays by itself: the first tap on the hero asks (`askTiltPermission`). Android needs no prompt.
-- Map tilt to the hero model: yaw ±35°, pitch ±10° (`src/three/hero/look-limits.ts`), damped. If permission is denied or unavailable → drag-to-look fallback.
+- iOS: `DeviceOrientationEvent.requestPermission()` must run inside a user gesture, and the intro plays by itself: the first tap on the giraffe asks (`askTiltPermission`). Android needs no prompt.
+- Map tilt to the giraffe's look: yaw ±35°, pitch ±10° (`src/three/giraffe/look-limits.ts`), of which the painted head uses a share, damped. If permission is denied or unavailable → drag-to-look fallback.
 
-## 8. The hero model — how it moves
+## 8. How things move
 
-- Today: a plain cylinder (`src/three/hero/hero-model.tsx`). TODO(ichi): write the real model's or mascot's rules here.
-- Personality: cool, confident, chill. Slow, smooth, eased. Never frantic, never slapstick, no squash-and-stretch.
-- Look-at: yaw ±35°, pitch ±10°, damped. With a character, move the head only; the body stays planted.
-- Idle: slow breathing (scale ≤ 1.01, ~3 s, `sine.inOut`).
+- Cool, confident, chill. Slow, smooth, eased. Never frantic, never slapstick, no squash-and-stretch.
+- Something that looks: yaw ±35°, pitch ±10°, damped; only the head moves.
 - Reactions: at most one every 2 s.
-- Never off-model: no new colors, props, outfits or text on it.
 
 ## 9. Scene notes
 
@@ -108,19 +105,19 @@ Tiers only change quality. They never remove the story, the lens, the hero model
   - It waits for the **first frame** behind it only: fonts + the framed painting (critical tasks in `src/lib/boot-progress.ts`), capped at 3 s. Never the 3D, which is requested when the intro has closed and crossfades in over the matching poster when it is live.
   - Skip: pointer down, any key (not a modifier alone) or a wheel jumps to the finished wordmark and hands off at once; input on the boot screen, before the app is here, counts too. Focus goes to the giraffe's heading afterwards.
   - The hand-off (`handOff()`, full intro only; the others fade): the maroon darkens to the painted ground (`PAINTED_GROUND`), the overlay fades over the same colour, and `giraffeView.reveal` 0 → 1 pulls the camera straight back (1.9 s). Input during it speeds it up. `reveal` goes to 0 only when the hand-off starts: an image that fills the screen does not count for the LCP.
-- **The giraffe (2.5D):** flat layers at different depths, one camera. `src/lib/giraffe-plan.ts` holds all of it as pure functions of `giraffeView.s` (svh, scrubbed), `giraffeView.reveal` and the stage's size: the shots, the pop-out, the carrot. Three things draw from it and line up to the pixel: the poster (one framed image), the 3D (`src/three/giraffe/giraffe-scene.tsx`, View index 3) and the DOM rig (`giraffe-dom.tsx`: low tiers, no WebGL, a failed chunk).
+- **The giraffe (2.5D):** flat layers at different depths, one camera. `src/lib/giraffe-plan.ts` holds all of it as pure functions of `giraffeView.s` (svh, scrubbed), `giraffeView.reveal` and the stage's size: the shots (framed → face → straight to the carrot), the pop-out, the trade. Three things draw from it and line up to the pixel: the poster (one framed image), the 3D (`src/three/giraffe/giraffe-scene.tsx`, View index 1) and the DOM rig (`giraffe-dom.tsx`: low tiers, no WebGL, a failed chunk).
   - `data-giraffe` on the section says who draws: `poster`, `images` (asked for, loading), `dom`, `live`. Decided once, at the starting tier; a later step down only lowers the DPR. With the DOM rig the canvas sleeps while the giraffe is on screen.
   - The textures are drawn as they are (no colour space, no tone mapping, premultiplied), so the 3D matches the images. No depth buffer: the order is the painting's.
   - What has its own clock is in `pose.ts`: the look (the shared input and `constrainLook`, then 30% of the yaw and 50% of the pitch) and the ear twitch (5°, every 5–11 s, one ear). `lookFrom` (`src/lib/look-from.ts`) tells the look input where the face is.
-- **The signature drinks (一 二 三):** `src/lib/drinks-plan.ts` holds the whole choreography as pure functions of `drinksView.s` (svh, one scrubbed timeline in `signature.tsx`); the 3D (`src/three/drinks/`, View index 4, its own lazy chunk) only reads it. One motion at a time, nothing overshoots, nothing is poured.
+- **The signature drinks (一 二 三):** `src/lib/drinks-plan.ts` holds the whole choreography as pure functions of `drinksView.s` (svh, one scrubbed timeline in `signature.tsx`); the 3D (`src/three/drinks/`, View index 2, its own lazy chunk) only reads it. One motion at a time, nothing overshoots, nothing is poured.
   - The section overlaps the giraffe's end (`DRINKS_FROM`), so one cup leaves the mouth and travels down. `mouthNow` (`giraffe-plan.ts`), written by whichever giraffe is drawing, says where the mouth is; an ellipse in the cup's shader (`muzzle`) keeps the muzzle in front of the rim. With the DOM giraffe, `data-over` on the canvas lifts it above the images for the hand-off.
   - Strokes are ribbons that bend onto a target: the paper cup's wave (`waveTarget`; the print then appears through the mask with a `wave` uniform) or a layer of the drink (`slabTarget`). A layer then grows between two clip heights.
   - The clear plastic is a cheap fresnel shader, not transmission, which would draw the scene twice.
   - The strokes' number comes from `featured.kanji` in `menu.ts`, the layers from `src/data/drink-models.ts`: swapping a drink is data only.
   - Each mesh is drawn once into a single pixel while idle (`warm`), or its first frame on screen drops ~300 ms on a slow phone.
-  - Phones snap, one drink per swipe (`nextStop`). `?snap=off` turns it off in dev, for screenshots.
+  - Phones snap, one drink per swipe (`nextStop`); a fast-forward stopped by hand in here rests where it was stopped (`takeStop`). `?snap=off` turns it off in dev, for screenshots.
 - **The menu's shelves (`menu.tsx`, `use-shelf.ts`, `src/menu.css`):** the row is a native scroller with scroll-snap; JavaScript only adds mouse drag, the arrow buttons and Firefox's shift+wheel. Never take over its touch or its vertical scroll. GSAP moves `.cup-rise` once (the cups on screen rise onto the shelf, power3.out, no bounce); CSS tilts the picture on hover, with a mouse only. `/menu` runs the same component.
-- **Fast-forward (`src/lib/fast-forward.ts`):** one Lenis scroll of 1.4 s through every scene on the way, never a jump, so the scrubbed timelines stay in step.
+- **Fast-forward (`src/lib/fast-forward.ts`):** one Lenis scroll through every scene on the way, never a jump, so the scrubbed timelines stay in step. The Menu button takes 5 s from the top of the page and its share of that from nearer (never under 1.4 s); slow start, steady middle, gentle landing (`glide`). A touch, click, wheel or key stops it at that pixel. The keyboard's focus moves on landing.
 - **Resizes:** a phone URL bar must never refresh or move anything (`ignoreMobileResize`, `lvh` for fixed and sticky stages, `svh` for scroll lengths). A real resize or rotation keeps the visitor's place: `src/lib/scroll-anchor.ts` restores the same fraction of the same section after the refresh. Measure the 3D canvas through its wrapper box (`StageRoot`), never the canvas, whose size R3F pins inline. Inside a drei `View`, `useThree` size is not updated on a resize: anything laid out for the screen reads the View's own box.
 - **Day → night:** one ScrollTrigger over the whole page scrubs the CSS variable `--sky` from day to night (planned, not built). Text colors switch at thresholds so contrast stays AA.
 - **Sound (Howler):** off by default; loads only after the toggle is turned on; short sprites (ambience, espresso, ice clink). Remember the choice in `localStorage` inside `try/catch`.
@@ -129,7 +126,7 @@ Tiers only change quality. They never remove the story, the lens, the hero model
 
 - No Lenis, no scrubbed pins: pinned scenes become stacked frames with crossfades.
 - The menu's cups do not rise, and the header's and the chips' links go straight to their place.
-- The lens and the hero model stay, but calm: no idle sway, no tilt-follow.
+- The lens stays, but calm: no tilt-follow.
 
 ## 11. Before you say it's done
 

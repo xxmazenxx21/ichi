@@ -25,9 +25,9 @@ const FRAMED = { width: fx1 - fx0, height: fy1 - fy0 };
  *
  * The intro hands over here: its maroon is the painting's ground, the camera pulls back
  * and the frame appears (intro.tsx tweens giraffeView.reveal). Then, with the scroll: the
- * layers part, the giraffe looks at the visitor, the camera goes down its neck until the
- * porcelain fills the screen, comes back up to the mouth, and the carrot is traded for a cup:
- * the drinks section's own 3D (signature.tsx), which overlaps this section's end.
+ * layers part, the giraffe looks at the visitor, the camera goes straight to the carrot, and
+ * the carrot is traded for a cup: the drinks section's own 3D (signature.tsx), which overlaps
+ * this section's end.
  *
  * A tall section with a sticky stage and ONE scrubbed timeline that writes the position
  * (giraffeView.s); the choreography is src/lib/giraffe-plan.ts. The framed painting (one
@@ -71,11 +71,12 @@ function Framed() {
   );
 }
 
+/** the page's h1: its first scene, and where the focus goes when the intro closes */
 function Heading() {
   return (
-    <h2 id="giraffe-heading" tabIndex={-1} className="sr-only">
-      The giraffe
-    </h2>
+    <h1 id="giraffe-heading" tabIndex={-1} className="sr-only">
+      ichi, a café in Mansoura
+    </h1>
   );
 }
 
@@ -218,7 +219,7 @@ function GiraffeScrub() {
         </div>
         {images && section ? (
           <Suspense fallback={null}>
-            <GiraffeDom section={section} ownLook={noStage} />
+            <GiraffeDom section={section} />
           </Suspense>
         ) : null}
         {/* the giraffe's mouth, followed every frame (100 px wide = the mouth). The cup in it is the

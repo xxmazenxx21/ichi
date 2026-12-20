@@ -3,8 +3,8 @@
 // Fills the markers in index.html, in dev and in the build:
 //   <!-- boot:modulepreload --> → <link rel="modulepreload"> for the intro's lazy
 //                                 GSAP plugin chunks (build only: hashed names)
-//   <!-- boot:font-preload -->  → <link rel="preload" as="font"> for the ring fonts listed
-//                                 in src/lib/boot-fonts.ts (none today: see there why)
+//   <!-- boot:font-preload -->  → <link rel="preload" as="font"> for the text weight
+//                                 (src/lib/boot-fonts.ts)
 //   <!-- boot:critical-css -->  → <style> with src/critical.css, its fonts
 //                                 inlined as data URIs
 //   <!-- boot:first-frame -->   → <link rel="preload"> for the framed painting behind the intro
@@ -20,7 +20,7 @@ import path from "node:path";
 import type { IndexHtmlTransformContext, Plugin } from "vite";
 
 import { bootScreenHtml, INTRO_SEEN_KEY } from "../src/components/sections/intro-stage.ts";
-import { PRELOADED_RING_FONTS } from "../src/lib/boot-fonts.ts";
+import { FONT_FAMILY, PRELOADED_WEIGHT } from "../src/lib/boot-fonts.ts";
 import { INTRO_MODE } from "../src/lib/motion-tokens.ts";
 import { framedSizes, framedSrcSet } from "../src/data/giraffe-poster.ts";
 
@@ -69,38 +69,35 @@ function modulepreloadTags(ctx: IndexHtmlTransformContext, base: string): string
   return [...new Set(files)].map((f) => `<link rel="modulepreload" crossorigin fetchpriority="low" href="${base}${f}" />`).join("");
 }
 
-/** the url() of the first woff2 @font-face for `family` in a stylesheet, or null */
-function fontFaceUrl(css: string, family: string): string | null {
+/** the url() of the woff2 @font-face for a family and weight in a stylesheet, or null */
+function fontFaceUrl(css: string, family: string, weight: number): string | null {
   for (const [face] of css.matchAll(/@font-face\s*\{[^}]*\}/g)) {
     const named = new RegExp(`font-family:\\s*(["']?)${family}\\1\\s*[;}]`).test(face);
+    const weighs = new RegExp(`font-weight:\\s*${weight}\\s*[;}]`).test(face) || (weight === 400 && !face.includes("font-weight"));
     const url = /url\(\s*["']?([^"')]+\.woff2)["']?\s*\)/.exec(face)?.[1];
-    if (named && url) return url;
+    if (named && weighs && url) return url;
   }
   return null;
 }
 
 /**
- * A preload for each ring font listed in src/lib/boot-fonts.ts, so it starts
- * with the HTML instead of when the main JS calls document.fonts.load. The list
- * is empty today: on Slow 4G a preloaded font takes bandwidth from the CSS and
- * the main JS, which FCP and the intro wait for (measured; see boot-fonts.ts).
- * The URL is the one the page's CSS really uses: read from the emitted
- * stylesheet in the build (hashed names included, if a font ever moves into
- * the bundle), from src/index.css in dev — so it can never miss the request.
+ * The preload of the page's text weight (src/lib/boot-fonts.ts), at low priority: it must not
+ * take the bandwidth of the CSS and the main JS, which the intro waits for. The URL is the one
+ * the page's CSS really uses: read from the emitted stylesheet in the build (hashed names
+ * included, if a font ever moves into the bundle), from src/tokens.css in dev — so it can
+ * never miss the request.
  */
-function fontPreloadTags(ctx: IndexHtmlTransformContext, indexCss: string, base: string): string {
+function fontPreloadTag(ctx: IndexHtmlTransformContext, tokensCss: string, base: string): string {
   const sheets = ctx.bundle
     ? Object.values(ctx.bundle).flatMap((out) =>
         out.type === "asset" && out.fileName.endsWith(".css") ? [String(out.source)] : [],
       )
-    : [fs.readFileSync(indexCss, "utf8")];
-  return PRELOADED_RING_FONTS.map((family) => {
-    const url = sheets.map((css) => fontFaceUrl(css, family)).find(Boolean);
-    if (!url) throw new Error(`[boot-screen] no woff2 @font-face found for "${family}"`);
-    // a built sheet links relative to itself (../fonts/x.woff2 stays /fonts/x.woff2 with base "/")
-    const href = /^(\/|https?:|data:)/.test(url) ? url : `${base}${url.replace(/^(\.\.?\/)+/, "")}`;
-    return `<link rel="preload" as="font" type="font/woff2" crossorigin fetchpriority="low" href="${href}" />`;
-  }).join("");
+    : [fs.readFileSync(tokensCss, "utf8")];
+  const url = sheets.map((css) => fontFaceUrl(css, FONT_FAMILY, PRELOADED_WEIGHT)).find(Boolean);
+  if (!url) throw new Error(`[boot-screen] no woff2 @font-face found for ${FONT_FAMILY} ${PRELOADED_WEIGHT}`);
+  // a built sheet links relative to itself (../fonts/x.woff2 stays /fonts/x.woff2 with base "/")
+  const href = /^(\/|https?:|data:)/.test(url) ? url : `${base}${url.replace(/^(\.\.?\/)+/, "")}`;
+  return `<link rel="preload" as="font" type="font/woff2" crossorigin fetchpriority="low" href="${href}" />`;
 }
 
 /** url("/fonts/x.woff2") → data URI: critical.css holds only tiny faces, inlined so nothing waits on them */
@@ -122,7 +119,7 @@ function posterPreloadTags(): string {
 
 export function bootScreen(): Plugin {
   let cssFile = "";
-  let indexCssFile = "";
+  let tokensCssFile = "";
   let publicDir = "";
   let base = "/";
 
@@ -130,7 +127,7 @@ export function bootScreen(): Plugin {
     name: "ichi:boot-screen",
     configResolved(config) {
       cssFile = path.resolve(config.root, "src/critical.css");
-      indexCssFile = path.resolve(config.root, "src/index.css");
+      tokensCssFile = path.resolve(config.root, "src/tokens.css");
       publicDir = config.publicDir;
       base = config.base;
     },
@@ -156,7 +153,7 @@ export function bootScreen(): Plugin {
         // function replacers: a "$" in the inserted text must stay literal
         return html
           .replace(MARKERS.modulepreload, () => modulepreloadTags(ctx, base))
-          .replace(MARKERS.fonts, () => fontPreloadTags(ctx, indexCssFile, base))
+          .replace(MARKERS.fonts, () => fontPreloadTag(ctx, tokensCssFile, base))
           .replace(MARKERS.css, () => `<style>${css}</style>`)
           .replace(MARKERS.poster, () => posterPreloadTags())
           .replace(MARKERS.screen, () => bootScreenHtml())

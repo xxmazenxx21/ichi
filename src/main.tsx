@@ -7,7 +7,7 @@ import "@/lib/gsap";
 import { registerBootTasks } from "@/lib/boot-tasks";
 import App from "./App.tsx";
 
-// what the hero needs, tracked for the intro's real loading progress
+// what the first frame needs, tracked for the intro's real loading progress
 registerBootTasks();
 
 createRoot(document.getElementById("root")!).render(

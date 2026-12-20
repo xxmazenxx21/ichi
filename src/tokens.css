@@ -1,27 +1,28 @@
 /* ichi's fonts and colours, shared by the page (index.css) and /menu (menu-page.css). */
 
 /* ----------------------------------------------------------------------------
-   fonts — built by scripts/fonts.py from source-assets/fonts (all OFL).
-   The display face, Manrope 800, is declared in src/critical.css, where the
-   boot-screen plugin inlines it, and in menu-page.css.
+   one font: Inter (OFL), built by scripts/fonts.py from source-assets/fonts.
+   400 is the text (preloaded), 600 names and buttons, 700 headings and prices.
+   The 700 is declared in src/critical.css, where the boot-screen plugin inlines
+   it, and in menu-page.css.
    -------------------------------------------------------------------------- */
 
 @font-face {
   font-family: "Inter";
-  src: url("/fonts/inter.woff2") format("woff2");
-  font-weight: 400 600;
+  src: url("/fonts/inter-400.woff2") format("woff2");
+  font-weight: 400;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "JetBrains Mono";
-  src: url("/fonts/jetbrains-mono-500.woff2") format("woff2");
-  font-weight: 500;
+  font-family: "Inter";
+  src: url("/fonts/inter-600.woff2") format("woff2");
+  font-weight: 600;
   font-display: swap;
 }
 
 /* ----------------------------------------------------------------------------
-   brand tokens — utilities: bg-maroon, text-cream, bg-tint-matcha, font-display …
+   brand tokens — utilities: bg-maroon, text-cream, bg-tint-matcha …
    Values from brand/brand.md §1 (sampled from photos: confirm with the café's
    print files). Contrast, WCAG AA, 4.5 for text:
      ink on cream 15.3 · maroon on cream 6.3 · cream on maroon 6.3 ·
@@ -56,8 +57,6 @@
   --color-tint-travertine: #e4af90;
   --color-tint-travertine-ink: #2a1410;
 
-  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --font-menu: "JetBrains Mono", ui-monospace, monospace;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
   --ease-ui: cubic-bezier(0.215, 0.61, 0.355, 1); /* ≈ power3.out */

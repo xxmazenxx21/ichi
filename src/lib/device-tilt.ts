@@ -1,15 +1,13 @@
-import { useSyncExternalStore } from "react";
-
 // Device-tilt permission (cafe-motion §7). The page asks once the intro has
-// closed (App: askTiltPermission); the hero reads.
+// closed (App: askTiltPermission); the giraffe's look reads (src/three/giraffe/look-input.ts).
 //
-//   'not-asked'    nobody asked yet (iOS: the hero has not been tapped)
+//   'not-asked'    nobody asked yet (iOS: the giraffe has not been tapped)
 //   'granted'      tilt events may be used (iOS: the visitor allowed it;
 //                  Android: no prompt exists)
 //   'denied'       iOS: the visitor said no → drag-to-look fallback
 //   'unsupported'  no motion sensor API here (desktop, insecure context)
 //
-// Even with 'granted', the hero must fall back to drag if no deviceorientation
+// Even with 'granted', the look must fall back to drag if no deviceorientation
 // event with real angles arrives (some Android devices have no gyroscope).
 
 export type TiltPermission = "granted" | "denied" | "unsupported" | "not-asked";
@@ -65,7 +63,7 @@ export function requestTiltPermission(): void {
 /**
  * Ask as early as the platform allows. Android and desktop need no prompt: at once.
  * iOS only shows its prompt from a tap, and the intro plays by itself, so the
- * first tap on the hero asks (a drag or a scroll is not a click: it never does).
+ * first tap on the giraffe asks (a drag or a scroll is not a click: it never does).
  * Returns the cleanup.
  */
 export function askTiltPermission(surface: HTMLElement): () => void {
@@ -87,9 +85,4 @@ export function getTiltPermission(): TiltPermission {
 export function subscribeTiltPermission(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
-}
-
-/** live permission for React (the hero reads this to choose tilt or drag) */
-export function useTiltPermission(): TiltPermission {
-  return useSyncExternalStore(subscribeTiltPermission, getTiltPermission, getTiltPermission);
 }

@@ -5,7 +5,7 @@ import { DrinkStill } from "@/components/drink-still";
 import { featuredDrinks, type FeaturedItem } from "@/data/menu";
 import { DRINKS_FROM, DRINKS_RUN, drinkBlocks, drinkSnaps, drinksView, handOff, menuLink } from "@/lib/drinks-plan";
 import { GIRAFFE_RUN } from "@/lib/giraffe-plan";
-import { opensElsewhere, toMenu } from "@/lib/fast-forward";
+import { opensElsewhere, takeStop, toMenu } from "@/lib/fast-forward";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { kanjiReading } from "@/lib/kanji";
 import { useLenis } from "@/lib/lenis-context";
@@ -69,16 +69,19 @@ function MenuLink() {
 const NO_SNAP = import.meta.env.DEV && new URLSearchParams(window.location.search).get("snap") === "off";
 
 const stops = drinkSnaps.map((s) => s / DRINKS_RUN);
+/** less than this is not a swipe */
+const STILL = 0.004;
 /**
- * Where a swipe that ended at `progress` settles, given the stop it started from: the next one in its
- * direction, however short the swipe. Only a fling that went past that one goes to the nearest stop.
+ * Where a swipe that ended at `progress` settles, given where it started (a stop, or wherever a glide was
+ * stopped by hand): the next stop in its direction, however short the swipe. Only a fling that went past
+ * that one goes to the nearest stop. No swipe: it stays.
  */
 function nextStop(from: number, progress: number): number {
-  const moved = progress - stops[from];
-  if (Math.abs(moved) < 0.004) return from;
-  const next = Math.min(stops.length - 1, Math.max(0, from + Math.sign(moved)));
-  if (Math.abs(moved) <= Math.abs(stops[next] - stops[from])) return next;
-  return stops.reduce((best, stop, i) => (Math.abs(stop - progress) < Math.abs(stops[best] - progress) ? i : best), 0);
+  const moved = progress - from;
+  if (Math.abs(moved) < STILL) return from;
+  const next = moved > 0 ? (stops.find((stop) => stop > from + STILL) ?? 1) : (stops.findLast((stop) => stop < from - STILL) ?? 0);
+  if (Math.abs(moved) <= Math.abs(next - from)) return next;
+  return stops.reduce((best, stop) => (Math.abs(stop - progress) < Math.abs(best - progress) ? stop : best));
 }
 
 type IdleWindow = Window & { requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number };
@@ -92,7 +95,7 @@ function SignatureScrub() {
     let timer = 0;
     const ask = () => {
       const { status, giraffe } = stage.getSnapshot();
-      if (timer || (status !== "ready" && status !== "live") || (giraffe !== "live" && giraffe !== "dom")) return;
+      if (timer || status !== "live" || (giraffe !== "live" && giraffe !== "dom")) return;
       timer = window.setTimeout(() => {
         const w = window as IdleWindow;
         if (w.requestIdleCallback) w.requestIdleCallback(requestDrinks, { timeout: 1500 });
@@ -114,22 +117,31 @@ function SignatureScrub() {
       const mm = gsap.matchMedia();
       mm.add({ touch: media.touch, all: "(prefers-reduced-motion: no-preference)" }, (context) => {
         const { touch } = context.conditions as Record<string, boolean>;
+        /** where the page last came to rest, 0 → 1 of this section */
         let rested = 0;
+        const enter = (from: number) => () => {
+          rested = from;
+          takeStop(); // one from an earlier visit
+        };
         const tl = gsap.timeline({
           defaults: { ease: "none" },
           scrollTrigger: {
             trigger: section,
             start: "top top",
             end: "bottom bottom",
-            onEnter: () => (rested = 0),
-            onEnterBack: () => (rested = stops.length - 1),
+            onEnter: enter(0),
+            onEnterBack: enter(1),
             scrub: scrub.scene,
             // one drink per swipe (see `nextStop`)
             snap: touch && !NO_SNAP
               ? {
-                  snapTo: (progress: number) => {
+                  snapTo: (progress: number, self?: ScrollTrigger) => {
+                    const stopped = takeStop();
+                    if (self && stopped !== null && stopped >= self.start && stopped <= self.end) {
+                      rested = (stopped - self.start) / (self.end - self.start);
+                    }
                     rested = nextStop(rested, progress);
-                    return stops[rested];
+                    return rested;
                   },
                   inertia: false,
                   delay: 0.06,

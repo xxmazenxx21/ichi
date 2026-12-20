@@ -1,22 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 
 import { brandLines, site } from "@/data/site";
-import { HEADING_FONT_FAMILY } from "@/lib/boot-fonts";
+import { FONT_FAMILY } from "@/lib/boot-fonts";
 import { bootProgress } from "@/lib/boot-progress";
 import { giraffeView, PAINTED_GROUND } from "@/lib/giraffe-plan";
 import { gsap, loadGsapPlugin, useGSAP } from "@/lib/gsap";
 import { useLenis } from "@/lib/lenis-context";
 import { duration, ease } from "@/lib/motion-tokens";
 import { startSoundIfChosen } from "@/lib/sound";
-import { revealHero } from "@/lib/stage";
+import { revealPage } from "@/lib/stage";
 import { ART_CENTER, INTRO_SEEN_KEY, INTRO_VIEWBOX, introArtInner, ONE_HOME, type IntroVariant } from "./intro-stage";
 
 const ART_MARKUP = { __html: introArtInner() };
-/** after the choreography, never hold the visitor longer than this for the hero's assets */
+/** after the choreography, never hold the visitor longer than this for the first frame's assets */
 const MAX_WAIT_MS = 3000;
 /** if the plugin chunk hangs, the 1 crossfades in instead of morphing */
 const PLUGIN_TIMEOUT_MS = 4000;
-/** cap on waiting for the display font before the first frame is taken over */
+/** cap on waiting for the line's font before the first frame is taken over */
 const FONT_TIMEOUT_MS = 3000;
 /** cap on waiting for the stroke to finish drawing (it takes 0.45 s, in critical.css) */
 const DRAW_TIMEOUT_MS = 1000;
@@ -67,7 +67,7 @@ export function Intro({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     let cancelled = false;
     const font = Promise.race([
-      document.fonts.load(`800 1em "${HEADING_FONT_FAMILY}"`, brandLines.slogan).catch(() => undefined),
+      document.fonts.load(`700 1em "${FONT_FAMILY}"`, brandLines.slogan).catch(() => undefined),
       delay(FONT_TIMEOUT_MS),
     ]);
     const needs: Promise<unknown>[] = [font];
@@ -271,7 +271,7 @@ function playStill(variant: IntroVariant): gsap.core.Timeline {
  */
 function handOff(root: HTMLElement, variant: IntroVariant): gsap.core.Timeline {
   // what is behind is about to be seen: the 3D may draw
-  revealHero();
+  revealPage();
   // The reserved scrollbar gutter (desktop scrollbars) sits outside every fixed
   // element and shows the root's maroon while the intro is up: it turns into the
   // page's background (--sky, painted by <html>) with the fade, so no strip is left

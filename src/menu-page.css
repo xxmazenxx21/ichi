@@ -9,9 +9,9 @@
 
 /* the page inlines it in its boot screen (critical.css); here it is a file */
 @font-face {
-  font-family: "Manrope";
-  src: url("/fonts/manrope-800.woff2") format("woff2");
-  font-weight: 800;
+  font-family: "Inter";
+  src: url("/fonts/inter-700.woff2") format("woff2");
+  font-weight: 700;
   font-display: swap;
 }
 

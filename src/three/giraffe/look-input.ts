@@ -1,17 +1,15 @@
 import { getTiltPermission, subscribeTiltPermission } from "@/lib/device-tilt";
 import { lookFrom } from "@/lib/look-from";
 
-import { heroMotion } from "./motion";
-
-// Where the hero's model should turn (CLAUDE.md §8, cafe-motion §7), as a direction
-// on screen: x right, y up, both −1 → 1. The model turns that into yaw/pitch
-// within its limits (hero-model.tsx). One writer per source, read every frame.
+// Where the giraffe should look (cafe-motion §7), as a direction on screen: x right,
+// y up, both −1 → 1. pose.ts turns that into yaw/pitch within the limits
+// (look-limits.ts). One writer per source, read every frame.
 //
-//   pointer  desktop: the mouse, measured from the model's place on screen
+//   pointer  desktop: the mouse, measured from the giraffe's face
 //   tilt     phones with motion permission: how the phone is held, relative
 //            to a neutral that slowly follows the visitor's grip
 //   drag     touch without tilt (or on top of it): a horizontal drag on the
-//            hero turns the model; vertical swipes still scroll (pan-y)
+//            painting turns the head; vertical swipes still scroll (pan-y)
 //
 // When nothing steers it for a while it drifts back to its own pose.
 
@@ -40,14 +38,8 @@ function set(source: LookSource, x: number, y: number) {
   look.at = performance.now();
 }
 
-type Options = {
-  /** the giraffe and the hero: drag surfaces (CSS gives them touch-action: pan-y) */
-  surfaces: readonly HTMLElement[];
-  /** reduced motion: no tilt-follow (cafe-motion §10) */
-  calm: boolean;
-};
-
-export function attachLookInput({ surfaces, calm }: Options): () => void {
+/** @param surface where a touch drag turns the head (CSS gives it touch-action: pan-y) */
+export function attachLookInput(surface: HTMLElement): () => void {
   const cleanups: Array<() => void> = [];
   const on = <K extends keyof WindowEventMap>(
     target: Window | HTMLElement,
@@ -73,12 +65,11 @@ export function attachLookInput({ surfaces, calm }: Options): () => void {
         return;
       }
       if (dragging) return;
-      const head = lookFrom.valid ? lookFrom : heroMotion.modelScreen;
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const hx = head.valid ? Math.min(w - 1, Math.max(1, head.x)) : w / 2;
-      const hy = head.valid ? Math.min(h - 1, Math.max(1, head.y)) : h / 2;
-      // measured against the room on that side of the model, so every screen edge is reachable
+      const hx = lookFrom.valid ? Math.min(w - 1, Math.max(1, lookFrom.x)) : w / 2;
+      const hy = lookFrom.valid ? Math.min(h - 1, Math.max(1, lookFrom.y)) : h / 2;
+      // measured against the room on that side of the face, so every screen edge is reachable
       const dx = event.clientX - hx;
       const dy = hy - event.clientY;
       const x = dx / (dx >= 0 ? w - hx : hx);
@@ -100,7 +91,7 @@ export function attachLookInput({ surfaces, calm }: Options): () => void {
     if (event.pointerType !== "touch" || !event.isPrimary) return;
     dragging = { id: event.pointerId, startX: event.clientX, fromX: look.source === "none" ? 0 : look.x };
   };
-  for (const surface of surfaces) on(surface, "pointerdown", startDrag, { passive: true });
+  on(surface, "pointerdown", startDrag, { passive: true });
   const endDrag = (event: PointerEvent) => {
     if (dragging && event.pointerId === dragging.id) dragging = null;
   };
@@ -111,7 +102,7 @@ export function attachLookInput({ surfaces, calm }: Options): () => void {
   // ---- device tilt ----------------------------------------------------------
   let detachTilt: (() => void) | null = null;
   const syncTilt = () => {
-    const wanted = !calm && getTiltPermission() === "granted";
+    const wanted = getTiltPermission() === "granted";
     if (wanted && !detachTilt) detachTilt = attachTilt(() => dragging !== null);
     if (!wanted && detachTilt) {
       detachTilt();

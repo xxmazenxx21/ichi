@@ -1,10 +1,9 @@
 import { PerformanceMonitor, View } from "@react-three/drei";
-import { addAfterEffect, extend, useThree } from "@react-three/fiber";
+import { extend, useThree } from "@react-three/fiber";
 import {
   Component,
   lazy,
   Suspense,
-  useCallback,
   useEffect,
   useRef,
   useState,
@@ -14,34 +13,30 @@ import {
 import { createPortal } from "react-dom";
 import * as THREE from "three";
 
-import { HERO_SPLIT_MEDIA } from "@/data/hero-poster";
 import { bootProgress } from "@/lib/boot-progress";
-import { HERO_3D_TASK } from "@/lib/boot-tasks";
+import { STAGE_TASK } from "@/lib/boot-tasks";
 import { GIRAFFE_DOM_MAX_LEVEL } from "@/lib/giraffe-plan";
 import { stage, useStage } from "@/lib/stage";
 
-import { HeroScene } from "./hero/hero-scene";
-import { heroMotion } from "./hero/motion";
 import { prepareStage } from "./prepare";
-import { levelSettings, type Quality, type QualityLevel } from "./quality";
+import { maxDpr, type Quality, type QualityLevel } from "./quality";
 import { rig } from "./rig";
 import { StageRoot } from "./stage-root";
 
 // The page's one WebGL canvas (cafe-motion §5): fixed behind the DOM, a drei
-// <View> per section (the hero's is the first), <View.Port/> inside. Lazy:
+// <View> per section (the giraffe, the signature drinks), <View.Port/> inside. Lazy:
 // this whole module and everything under src/three/ is its own chunk.
 //
-// - Quality: detect-gpu picks the starting level and the model; drei's
-//   PerformanceMonitor steps it down (DPR, finish) if frames drop.
+// - Quality: detect-gpu picks the starting level; drei's PerformanceMonitor
+//   steps it down (DPR) if frames drop.
 // - It draws only while one of its sections is revealed and on screen and
-//   the tab is visible; otherwise the loop sleeps ("demand", nothing invalidates). Before
-//   the reveal it draws exactly one frame under the intro, to compile shaders
-//   and upload the model, so the model is ready the moment the intro closes.
+//   the tab is visible; otherwise the loop sleeps ("demand", nothing invalidates).
+// - Reduced motion never loads it: every section has its still (stage-host.tsx).
 // - The canvas is transparent: the background is the page's own, so the poster,
 //   the page and the 3D match to the pixel.
 
 /** background work (boot-tasks.ts): reported, never waited for */
-const task = bootProgress.add(HERO_3D_TASK, { weight: 6, critical: false });
+const task = bootProgress.add(STAGE_TASK, { weight: 6, critical: false });
 
 /** dev only, `?perf`: r3f-perf's overlay (the production build drops this branch and the import) */
 const DevPerf =
@@ -72,7 +67,7 @@ const GL_PROPS = {
 } as const;
 
 function giveUp(reason: unknown) {
-  if (reason) console.warn("[stage] falling back to the poster:", reason);
+  if (reason) console.warn("[stage] falling back to the images:", reason);
   stage.setStatus("fallback");
   task.done();
 }
@@ -89,7 +84,7 @@ export default function Stage() {
       (q) => {
         if (cancelled) return;
         if (!q) return giveUp("no WebGL");
-        task.report(0.5);
+        task.report(0.7);
         setQuality(q);
       },
       (error: unknown) => {
@@ -98,23 +93,12 @@ export default function Stage() {
     );
     return () => {
       cancelled = true;
+      // reduced motion was switched on: the sections show their stills
+      stage.reset();
     };
   }, []);
 
   return quality ? <StageCanvas quality={quality} /> : null;
-}
-
-/** live boolean from a media query */
-function useMedia(query: string): boolean {
-  const subscribe = useCallback(
-    (notify: () => void) => {
-      const mql = window.matchMedia(query);
-      mql.addEventListener("change", notify);
-      return () => mql.removeEventListener("change", notify);
-    },
-    [query],
-  );
-  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches);
 }
 
 function usePageVisible(): boolean {
@@ -145,10 +129,10 @@ function useWarmedUp(on: boolean, ms: number): boolean {
  * Whether any of the elements is on screen. One boolean for all of them: a hand-over from one scene to the next
  * changes nothing, so it re-renders nothing (one flag per element re-rendered the whole stage: 43–107 ms at 4× CPU).
  */
-function useAnyOnScreen(a: HTMLElement | null, b: HTMLElement | null, c: HTMLElement | null): boolean {
+function useAnyOnScreen(a: HTMLElement | null, b: HTMLElement | null): boolean {
   const [onScreen, setOnScreen] = useState(false);
   useEffect(() => {
-    const elements = [a, b, c].filter((e): e is HTMLElement => e !== null);
+    const elements = [a, b].filter((e): e is HTMLElement => e !== null);
     if (!elements.length) return;
     const seen = new Map<Element, boolean>();
     const io = new IntersectionObserver(
@@ -160,33 +144,27 @@ function useAnyOnScreen(a: HTMLElement | null, b: HTMLElement | null, c: HTMLEle
     );
     for (const e of elements) io.observe(e);
     return () => io.disconnect();
-  }, [a, b, c]);
+  }, [a, b]);
   return onScreen;
 }
 
 function StageCanvas({ quality }: { quality: Quality }) {
   const [level, setLevel] = useState<QualityLevel>(quality.level);
-  const settings = levelSettings(level, quality.phone);
   const { revealed, drinks } = useStage();
-  const calm = useMedia("(prefers-reduced-motion: reduce)");
-  const split = useMedia(HERO_SPLIT_MEDIA);
   const pageVisible = usePageVisible();
 
-  const [hero] = useState(() => ({
-    section: document.getElementById("hero"),
-    view: document.getElementById("hero-view"),
-    box: document.getElementById("hero-model"),
+  const [views] = useState(() => ({
     giraffe: document.getElementById("giraffe-view"),
     drinks: document.getElementById("drinks-view"),
   }));
   // the giraffe in 3D, or (low tiers) as images: decided once, at the tier the page starts on, and kept —
   // a later step down only lowers the DPR. With the images the canvas sleeps while the giraffe is on screen.
-  const [giraffe3d, setGiraffe3d] = useState(() => quality.level > GIRAFFE_DOM_MAX_LEVEL && !calm);
-  const giraffeView = giraffe3d && !calm ? hero.giraffe : null;
+  const [giraffe3d, setGiraffe3d] = useState(() => quality.level > GIRAFFE_DOM_MAX_LEVEL);
+  const giraffeView = giraffe3d ? views.giraffe : null;
   useEffect(() => {
     if (!giraffe3d) stage.setGiraffe("images");
   }, [giraffe3d]);
-  const onScreen = useAnyOnScreen(hero.view, giraffeView, calm ? null : hero.drinks);
+  const onScreen = useAnyOnScreen(giraffeView, views.drinks);
   const active = revealed && pageVisible && onScreen;
 
   // PerformanceMonitor samples real frame rates; we move one level at a time.
@@ -210,20 +188,12 @@ function StageCanvas({ quality }: { quality: Quality }) {
     reversals.current.last = 1;
     setLevel((level + 1) as QualityLevel);
   };
-  const monitoring = useWarmedUp(active && !calm && !NO_MONITOR, 2000);
+  const monitoring = useWarmedUp(active && !NO_MONITOR, 2000);
   // dev only: force a level from the console or Playwright (QA: a step-down mid-scene)
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     (window as unknown as { __stageLevel?: (l: QualityLevel) => void }).__stageLevel = setLevel;
   }, []);
-
-  const onModelProgress = useCallback((fraction: number) => task.report(0.5 + 0.4 * fraction), []);
-  const onFirstFrame = useCallback(() => {
-    task.done();
-    stage.setStatus("ready");
-  }, []);
-
-  if (!hero.section || !hero.view || !hero.box) return null;
 
   return (
     <>
@@ -234,21 +204,23 @@ function StageCanvas({ quality }: { quality: Quality }) {
         data-gpu-tier={quality.gpuTier}
         data-gpu-detection={quality.detection}
         data-quality={level}
-        data-model={quality.model === null ? "placeholder" : quality.model.endsWith("-mobile.glb") ? "mobile" : "desktop"}
         // whether the loop is awake (false: every scene off screen, or a hidden tab)
         data-active={active}
       >
         <StageRoot
-          dpr={[1, settings.dpr]}
-          // reduced motion: frames only when something changes (calm, and kind to batteries)
-          frameloop={active && !calm ? "always" : "demand"}
+          dpr={[1, maxDpr(level, quality.phone)]}
+          frameloop={active ? "always" : "demand"}
           gl={GL_PROPS}
-          onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
+          onCreated={({ gl }) => {
+            gl.setClearColor(0x000000, 0);
+            stage.setStatus("live");
+            task.done();
+          }}
           onError={(error) => giveUp(error)}
         >
           <ContextLossFallback />
           <StageLoop active={active} />
-          {/* measured only after a warm-up: the reveal's first frames (bakes, compiles) are not the scene */}
+          {/* measured only after a warm-up: the first frames (bakes, compiles) are not the scene */}
           {monitoring ? <PerformanceMonitor onDecline={decline} onIncline={incline} /> : null}
           <View.Port />
           {DevPerf ? (
@@ -258,28 +230,9 @@ function StageCanvas({ quality }: { quality: Quality }) {
           ) : null}
         </StageRoot>
       </div>
-      {createPortal(
-        <View className="stage-view" index={1}>
-          <HeroScene
-            view={hero.view}
-            box={hero.box}
-            section={hero.section}
-            model={quality.model}
-            envResolution={quality.envResolution}
-            shadowResolution={quality.shadowResolution}
-            // reduced motion: no finish (it fades out with the scroll story, which calm mode does not play)
-            finish={settings.finish && !calm}
-            calm={calm}
-            split={split}
-            onModelProgress={onModelProgress}
-            onFirstFrame={onFirstFrame}
-          />
-        </View>,
-        hero.view,
-      )}
       {giraffeView
         ? createPortal(
-            <View className="stage-view" index={3}>
+            <View className="stage-view" index={1}>
               <GiraffeErrorGate onFail={() => setGiraffe3d(false)}>
                 <Suspense fallback={null}>
                   <GiraffeScene view={giraffeView} phone={quality.phone} />
@@ -289,18 +242,18 @@ function StageCanvas({ quality }: { quality: Quality }) {
             giraffeView,
           )
         : null}
-      {hero.drinks && (drinks === "requested" || drinks === "live") && !calm
+      {views.drinks && (drinks === "requested" || drinks === "live")
         ? createPortal(
             // after the giraffe's: the cup is drawn over the painting
-            <View className="stage-view" index={4}>
+            <View className="stage-view" index={2}>
               <DrinksErrorGate>
                 <Suspense fallback={null}>
                   {/* decided once, like the giraffe: a later step down only lowers the DPR */}
-                  <DrinksScene view={hero.drinks} lite={quality.level <= 1} envResolution={quality.envResolution} />
+                  <DrinksScene view={views.drinks} lite={quality.level <= 1} envResolution={quality.envResolution} />
                 </Suspense>
               </DrinksErrorGate>
             </View>,
-            hero.drinks,
+            views.drinks,
           )
         : null}
     </>
@@ -338,8 +291,8 @@ class DrinksErrorGate extends Component<{ children: ReactNode }, { failed: boole
 }
 
 /**
- * A lost WebGL context (GPU reset, too many contexts) hands the hero back to
- * its poster. The listener is removed on unmount, before R3F forces its own
+ * A lost WebGL context (GPU reset, too many contexts) hands the sections back to
+ * their images. The listener is removed on unmount, before R3F forces its own
  * context loss while disposing the canvas.
  */
 function ContextLossFallback() {
@@ -357,16 +310,13 @@ function ContextLossFallback() {
 
 /**
  * Wakes and sleeps the loop. Going to sleep it clears the canvas, so no stale
- * frame is left behind the page. Waking after the reveal, it reports "live"
- * after the first frame on screen — the hero then fades its poster out.
+ * frame is left behind the page.
  */
 function StageLoop({ active }: { active: boolean }) {
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
-  const { status } = useStage();
 
   useEffect(() => {
-    heroMotion.active = active;
     if (active) {
       invalidate();
       return;
@@ -374,20 +324,6 @@ function StageLoop({ active }: { active: boolean }) {
     gl.setScissorTest(false);
     gl.clear();
   }, [active, gl, invalidate]);
-
-  // the model may finish before or after the reveal: either way, "live" follows
-  // the first frame that is both drawn and seen
-  useEffect(() => {
-    if (!active || status !== "ready") return;
-    let done = false;
-    const remove = addAfterEffect(() => {
-      if (done) return;
-      done = true;
-      stage.setStatus("live");
-    });
-    invalidate();
-    return () => remove();
-  }, [active, status, invalidate]);
 
   return null;
 }

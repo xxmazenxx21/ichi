@@ -4,8 +4,8 @@ import { ScrollTrigger } from "./gsap";
 
 // Keep the visitor's place in the story across REAL resizes.
 //
-// The scroll scenes are sized in svh (the hero is 250svh, the giraffe and
-// the drinks several screens each), so a turned phone or a resized window changes every pixel
+// The scroll scenes are sized in svh (the giraffe and the drinks are several
+// screens each), so a turned phone or a resized window changes every pixel
 // height on the page — but the browser keeps the old pixel scrollY. Without
 // this, turning a phone in the middle of a drink lands the visitor somewhere
 // else entirely.

@@ -3,9 +3,9 @@
 Run: npm run assets:fonts   (needs: pip install fonttools brotli)
 
 Originals and their OFL texts sit side by side in source-assets/fonts. To change a
-face: edit FONTS, declare its @font-face (src/index.css, or src/critical.css for the
-boot screen's display face, which is inlined) and name the family in the --font-*
-tokens and in src/lib/boot-fonts.ts.
+face: edit FONTS, declare its @font-face (src/tokens.css, or src/critical.css and
+src/menu-page.css for the bold, which the boot screen inlines) and name the family in
+--font-sans and in src/lib/boot-fonts.ts.
 """
 
 from io import BytesIO
@@ -32,9 +32,7 @@ EXTRA_FEATURES = ["lnum", "tnum", "case"]
 # (file in source-assets/fonts, shipped name, axes: a number pins one, a (min, max) keeps a range)
 Axes = dict[str, float | tuple[float, float]]
 FONTS: list[tuple[str, str, Axes | None]] = [
-    ("manrope.ttf", "manrope-800.woff2", {"wght": 800}),
-    ("inter.ttf", "inter.woff2", {"opsz": 14, "wght": (400, 600)}),
-    ("jetbrains-mono.ttf", "jetbrains-mono-500.woff2", {"wght": 500}),
+    ("inter.ttf", f"inter-{weight}.woff2", {"opsz": 14, "wght": weight}) for weight in (400, 600, 700)
 ]
 
 

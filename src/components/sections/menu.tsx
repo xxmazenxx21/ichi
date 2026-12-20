@@ -13,7 +13,14 @@ import { cx } from "@/lib/utils";
 const shelfId = (category: Category) => `menu-${category}`;
 
 /** every picture has the same canvas (scripts/menu-cutouts.py): the cup stands on its bottom edge */
-const CUP = { width: 240, height: 400 } as const;
+const CUP = { width: 480, height: 800 } as const;
+/** how wide a picture is shown: --cup in menu.css */
+const cupSizes = (scale: number) =>
+  [
+    `(min-width: 75rem) calc(min((100vw - clamp(2rem, 4vw, 5rem)) / 4.55 * 0.92, 32svh, 20rem) * ${scale})`,
+    `(min-width: 48rem) calc(min((100vw - 2rem) / 3.55 * 0.92, 32svh, 20rem) * ${scale})`,
+    `calc(min((100vw - 1rem) / 2.5, 30svh) * ${scale})`,
+  ].join(", ");
 
 /**
  * 3 · the menu: ichi's shelves. One shelf per category, numbered 一 二 三 四, its cups in a single
@@ -139,7 +146,7 @@ function Chips({ active, open }: { active: Category; open: (category: Category) 
   );
 }
 
-function Shelf({ category: { id, name, low }, n }: { category: (typeof categories)[number]; n: 1 | 2 | 3 | 4 }) {
+function Shelf({ category: { id, name }, n }: { category: (typeof categories)[number]; n: 1 | 2 | 3 | 4 }) {
   const ref = useRef<HTMLElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const items = inCategory(id);
@@ -148,7 +155,7 @@ function Shelf({ category: { id, name, low }, n }: { category: (typeof categorie
   useRise(ref, rowRef);
 
   return (
-    <section ref={ref} id={shelfId(id)} tabIndex={-1} aria-labelledby={titleId} className="shelf" data-low={low ? "" : undefined}>
+    <section ref={ref} id={shelfId(id)} tabIndex={-1} aria-labelledby={titleId} className="shelf">
       <div className="shelf-head">
         <Kanji n={n} className="shelf-kanji" />
         <h3 id={titleId} className="shelf-title">
@@ -165,7 +172,7 @@ function Shelf({ category: { id, name, low }, n }: { category: (typeof categorie
         ) : null}
       </div>
       {/* a scroller has to take the focus, or the keyboard could not move it */}
-      <div ref={rowRef} className="shelf-row" role="region" aria-labelledby={titleId} tabIndex={0}>
+      <div ref={rowRef} className="shelf-row" data-overflows={overflows ? "" : undefined} role="region" aria-labelledby={titleId} tabIndex={0}>
         <ul role="list">
           {items.map((item) => (
             <Cup key={item.slug} item={item} />
@@ -186,7 +193,8 @@ function Cup({ item }: { item: MenuItem }) {
           <span className="cup-shadow" aria-hidden="true" />
           <img
             src={`${src}.webp`}
-            srcSet={`${src}.webp 1x, ${src}@2x.webp 2x`}
+            srcSet={`${src}.webp 480w, ${src}@2x.webp 768w`}
+            sizes={cupSizes(item.bestseller ? 1.2 : 1)}
             width={CUP.width}
             height={CUP.height}
             alt={`${item.name} in an ichi cup`}

@@ -8,8 +8,11 @@
                                                   the cut-out model, ~930 MB. All of it runs on this machine)
     uv run scripts/menu-cutouts.py --check DIR   also writes contact sheets on maroon, to look at the edges
 
-public/assets/ichi-menu/_gemini-originals/<slug>-480-ichi.*  →  public/assets/menu/<slug>.webp (240 × 400)
-source-assets/drinks/hot-chocolate.png (the 3D still)            and <slug>@2x.webp (480 × 800)
+public/assets/ichi-menu/_gemini-originals/<slug>-480-ichi.*  →  public/assets/menu/<slug>.webp (480 × 800)
+source-assets/drinks/hot-chocolate.png (the 3D still)            and <slug>@2x.webp (768 × 1280)
+
+The large one is twice the widest a cup is ever shown (src/menu.css: 20rem, × 1.2 for the bestseller). The small
+one is what a phone needs, so it is not half of it: the browser picks by width (srcset in menu.tsx).
 
 The originals are only read. Every cup stands on the canvas's bottom edge, its body centred and its rim the
 same width, so the shelves need no per-drink numbers (src/menu.css). Masks are kept in the temp folder:
@@ -30,8 +33,9 @@ STILLS = {"hot-chocolate": ROOT / "source-assets/drinks/hot-chocolate.png"}
 OUT = ROOT / "public/assets/menu"
 MASKS = Path(tempfile.gettempdir()) / "ichi-menu-masks"
 
-CANVAS = (480, 800)  # 2x
-RIM = 400  # the rim's width on it: room beside it for what hangs over (a biscuit, a chocolate bar)
+CANVAS = (768, 1280)
+SMALL = (480, 800)
+RIM = 640  # the rim's width on it: room beside it for what hangs over (a biscuit, a chocolate bar)
 BUDGET = 60 * 1024
 MAROON = (142, 63, 48)
 # the print of another café's cup still showed through the back wall here: x0, y0, x1, y1 in the photo
@@ -133,7 +137,7 @@ def place(rgba: np.ndarray) -> Image.Image:
 
 
 def save(slug: str, big: Image.Image) -> None:
-    small = big.convert("RGBa").resize((CANVAS[0] // 2, CANVAS[1] // 2), Image.Resampling.LANCZOS).convert("RGBA")
+    small = big.convert("RGBa").resize(SMALL, Image.Resampling.LANCZOS).convert("RGBA")
     sizes = []
     for image, name in ((small, f"{slug}.webp"), (big, f"{slug}@2x.webp")):
         for quality in (82, 76, 70, 62):
@@ -141,17 +145,17 @@ def save(slug: str, big: Image.Image) -> None:
             if (OUT / name).stat().st_size <= BUDGET:
                 break
         sizes.append((OUT / name).stat().st_size / 1024)
-    print(f"{slug:26s} 1x {sizes[0]:5.1f} KB   2x {sizes[1]:5.1f} KB{'   OVER' if max(sizes) * 1024 > BUDGET else ''}")
+    print(f"{slug:26s} 480 {sizes[0]:5.1f} KB   768 {sizes[1]:5.1f} KB{'   OVER' if max(sizes) * 1024 > BUDGET else ''}")
 
 
 def sheets(cups: dict[str, Image.Image], folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     names = sorted(cups)
     for k in range(0, len(names), 6):
-        sheet = Image.new("RGBA", (6 * 500, 840), MAROON)
+        sheet = Image.new("RGBA", (6 * (CANVAS[0] + 20), CANVAS[1] + 40), MAROON)
         for i, name in enumerate(names[k : k + 6]):
-            sheet.alpha_composite(cups[name], (i * 500 + 10, 10))
-            ImageDraw.Draw(sheet).text((i * 500 + 14, 818), name, fill="white")
+            sheet.alpha_composite(cups[name], (i * (CANVAS[0] + 20) + 10, 10))
+            ImageDraw.Draw(sheet).text((i * (CANVAS[0] + 20) + 14, CANVAS[1] + 18), name, fill="white")
         sheet.convert("RGB").save(folder / f"cups-{k // 6 + 1}.png")
 
 

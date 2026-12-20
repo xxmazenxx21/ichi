@@ -6,12 +6,12 @@
 
 import type { DrinkModel } from "./drink-models";
 
-/** the shelves, top to bottom; each is numbered with its kanji. `low`: paper cups, which are shorter */
+/** the shelves, top to bottom; each is numbered with its kanji */
 export const categories = [
-  { id: "hot", name: "Hot", low: true },
-  { id: "iced", name: "Iced", low: false },
-  { id: "matcha", name: "Matcha", low: false },
-  { id: "mojitos", name: "Mojitos", low: false },
+  { id: "hot", name: "Hot" },
+  { id: "iced", name: "Iced" },
+  { id: "matcha", name: "Matcha" },
+  { id: "mojitos", name: "Mojitos" },
 ] as const;
 
 export type Category = (typeof categories)[number]["id"];

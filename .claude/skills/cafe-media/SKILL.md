@@ -19,7 +19,7 @@ description: ichi asset rules — where originals and shipped files live, allowe
 - `public/fonts/` — shipped `.woff2` files
 - Names: kebab-case; product files use the exact item slug (e.g. `flat-white.webp`, `flat-white@2x.webp`).
 - Never read prices from a menu PDF's text layer — use `src/data/menu.ts`.
-- The menu's cups: `npm run assets:menu` (`scripts/menu-cutouts.py`, rembg on this machine). It cuts each photo out, puts every cup on the same 240 × 400 canvas (standing on its bottom edge, rims equally wide) and writes `<slug>.webp` and `<slug>@2x.webp`. Look at the edges with `--check <dir>`.
+- The menu's cups: `npm run assets:menu` (`scripts/menu-cutouts.py`, rembg on this machine). It cuts each photo out, puts every cup on the same canvas (standing on its bottom edge, rims equally wide) and writes `<slug>.webp` (480 × 800) and `<slug>@2x.webp` (768 × 1280: twice the widest a cup is shown). Look at the edges with `--check <dir>`.
 
 ## 2. Allowed sources and licenses
 

@@ -20,18 +20,15 @@ export type DrinkRecipe = {
   cup: "paper" | "clear";
   /** cm, without the lid */
   height: number;
-  /** cm: the drink's surface, where the camera looks when it rises */
-  surface: number;
   layers: readonly DrinkLayer[];
 };
 
 export const drinkModels = {
-  "hot-chocolate": { file: "cup-hot-chocolate", cup: "paper", height: 12, surface: 11, layers: [] },
+  "hot-chocolate": { file: "cup-hot-chocolate", cup: "paper", height: 12, layers: [] },
   "iced-rose": {
     file: "cup-iced-rose",
     cup: "clear",
     height: 12.7,
-    surface: 11.4,
     layers: [
       { parts: ["latte"], at: 3, color: "#cfa384" },
       { parts: ["foam", "ice"], at: 9.6, color: "#f0bcc3" },
@@ -41,7 +38,6 @@ export const drinkModels = {
     file: "cup-iced-matcha",
     cup: "clear",
     height: 12.7,
-    surface: 11.4,
     layers: [
       { parts: ["milk"], at: 2.6, color: "#f3f1ec" },
       { parts: ["matcha"], at: 7.6, color: "#6c8a45" },

@@ -385,69 +385,153 @@
     inset: 0;
   }
 
-  /* portrait: the cup, then the words under it */
-  .drinks-layout {
+  /* where the cups form (with the kanji above them), and where they stand under the title. Nothing is
+     drawn here: src/lib/drinks-plan.ts fits them in, and follows these boxes */
+  .drinks-form,
+  .drinks-stand {
     position: absolute;
-    inset-block-start: 0;
+    visibility: hidden;
+  }
+  .drinks-form {
+    inset-block-start: 14svh;
+    inset-inline: 2%;
+    height: 78svh;
+  }
+  .drinks-stand {
+    inset-block-start: 26svh;
     inset-inline: 0;
-    height: 100svh;
+    height: 47svh;
+  }
+
+  .drinks-title {
+    position: absolute;
+    inset-block-start: max(5.25rem, 12svh);
+    inset-inline: 1.25rem;
     color: var(--color-white);
+    text-align: center;
   }
-  .drinks-cup {
-    position: absolute;
-    inset-block-start: 17%;
-    inset-inline: 8%;
-    height: 48%;
-  }
-  .drinks-list {
-    position: absolute;
-    inset-inline: clamp(1.25rem, 6vw, 4rem);
-    inset-block-start: 70%;
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .drinks-item {
-    grid-area: 1 / 1;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    column-gap: 1.25rem;
-  }
-  .drinks-kanji {
-    width: clamp(5.25rem, 25vw, 9rem);
-    aspect-ratio: 1;
-  }
-  .drinks-words > * {
+  .drinks-label,
+  .drinks-heading,
+  .drinks-name {
     margin: 0;
   }
-  .drinks-reading {
+  .drinks-label {
     font-size: 1rem;
     font-weight: 600;
     color: var(--color-cream);
   }
-  .drinks-name {
-    font-size: clamp(1.625rem, 7vw, 3rem);
+  .drinks-heading {
+    padding-block-start: 0.25rem;
+    font-size: clamp(2rem, 9.4vw, 3rem);
     font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.12;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
     text-wrap: balance;
   }
-  .drinks-line {
-    padding-block-start: 0.5rem;
-    font-size: clamp(1rem, 0.5vw + 0.9rem, 1.25rem);
-    line-height: 1.4;
-    color: var(--color-cream);
-    text-wrap: pretty;
+
+  /* the ring: everything between the title and the link. Sideways it is ours, up and down the page's */
+  .drinks-ring {
+    position: absolute;
+    inset-inline: 0;
+    inset-block: 0 calc(100lvh - 86svh);
+    visibility: hidden;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
   }
+  .drinks-ring[data-live] {
+    visibility: visible;
+    cursor: grab;
+    pointer-events: auto;
+  }
+  .drinks-ring[data-dragging] {
+    cursor: grabbing;
+  }
+  .drinks-cups {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* 10 px per cm, scaled with its cup by signature.tsx */
+  .drinks-cup button {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100px;
+    height: 146px;
+    border-radius: 14px;
+    cursor: inherit;
+  }
+  .drinks-cup button:focus-visible {
+    outline: 1.5px solid var(--color-white);
+    outline-offset: 0;
+  }
+  .drinks-cup button:not([aria-current="true"]) {
+    cursor: pointer;
+  }
+  .drinks-ring[data-dragging] button {
+    cursor: grabbing;
+  }
+  .drinks-name {
+    font-size: clamp(1.375rem, 6vw, 1.75rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--color-white);
+    text-align: center;
+  }
+  .drinks .drinks-name {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: max-content;
+    max-width: 62vw;
+    padding-block-start: 0.9rem;
+    /* it comes in with the cups, before the ring can be turned */
+    visibility: visible;
+    pointer-events: none;
+  }
+
+  .drinks-arrow {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    color: var(--color-white);
+    cursor: pointer;
+    transition:
+      background-color 0.2s var(--ease-ui),
+      color 0.2s var(--ease-ui);
+  }
+  .drinks-arrow svg {
+    width: 1.25rem;
+  }
+  .drinks-arrow:focus-visible {
+    outline-color: var(--color-white);
+  }
+  /* beside the name on a phone, beside the cups from tablets up. The ring is a picture: left is left */
+  .drinks .drinks-arrow {
+    position: absolute;
+    /* the middle of the name's line: signature.tsx measures where the cups stand */
+    top: calc(var(--foot) + 0.35rem);
+  }
+  .drinks .drinks-arrow[data-way="-1"] {
+    left: max(1rem, 3vw);
+  }
+  .drinks .drinks-arrow[data-way="1"] {
+    right: max(1rem, 3vw);
+  }
+
   /* until the timeline has them */
-  .drinks :is(.drinks-kanji, .drinks-reading, .drinks-name, .drinks-line, .drinks-menu) {
+  .drinks :is(.drinks-label, .drinks-heading, .drinks-name, .drinks-menu) {
     opacity: 0;
   }
   .drinks-menu {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     min-height: 3rem;
     padding-inline: 1.6rem;
     border-radius: 999px;
@@ -463,68 +547,99 @@
     .drinks-menu:hover {
       background: var(--color-cream);
     }
+    .drinks-arrow:hover {
+      background: var(--color-white);
+      color: var(--color-maroon);
+    }
   }
   .drinks-menu:focus-visible {
     outline-color: var(--color-white);
   }
   .drinks .drinks-menu {
     position: absolute;
-    inset-inline-start: clamp(1.25rem, 6vw, 4rem);
-    inset-block-end: max(1.25rem, env(safe-area-inset-bottom), 3.5svh);
+    inset-inline: 0;
+    inset-block-end: calc(100lvh - 100svh + max(1.25rem, env(safe-area-inset-bottom), 3.5svh));
+    width: max-content;
+    margin-inline: auto;
   }
 
-  /* wide: the cup, and the words beside it */
-  @media (min-width: 48rem) and (min-aspect-ratio: 1/1) {
-    .drinks-cup {
-      inset-block-start: 21%;
-      inset-inline: 10% 52%;
-      height: 60%;
+  /* side by side (WIDE in drinks-plan.ts) */
+  @media (min-width: 48rem), (min-aspect-ratio: 1/1) {
+    .drinks-form {
+      inset-block-start: 11svh;
+      inset-inline: 5%;
+      height: 82svh;
     }
-    .drinks-list {
-      inset-inline: 54% 5%;
-      inset-block: 0;
-      align-items: center;
+    .drinks-stand {
+      inset-block-start: 29svh;
+      inset-inline: 10%;
+      height: 48svh;
     }
-    .drinks-item {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 1.5rem;
+    .drinks-title {
+      inset-block-start: 9svh;
     }
-    .drinks-kanji {
-      width: clamp(9rem, 34svh, 18rem);
-      /* the strokes start inside the square: line them up with the words */
-      margin-inline-start: -0.5rem;
+    .drinks-label {
+      font-size: 1.125rem;
     }
-    .drinks-reading {
-      font-size: 1.25rem;
+    .drinks-heading {
+      font-size: clamp(2.25rem, min(5vw, 8.5svh), 4.5rem);
     }
     .drinks-name {
-      font-size: clamp(2.25rem, 4.4vw, 4.5rem);
+      font-size: clamp(1.125rem, 1.7vw, 1.625rem);
     }
-    .drinks .drinks-menu {
-      inset-inline-start: 54%;
-      inset-block-end: 8svh;
+    .drinks .drinks-name {
+      max-width: 26vw;
+    }
+    .drinks .drinks-arrow {
+      top: calc(53svh - 1.375rem);
     }
   }
 
-  /* a phone on its side: the words keep clear of the link */
+  /* a tablet held upright: the cups are as wide as they can be, so the words come to them */
+  @media (min-width: 48rem) and (max-aspect-ratio: 1/1) {
+    .drinks-title {
+      inset-block-start: 17svh;
+    }
+    .drinks-heading {
+      font-size: clamp(3rem, 7vw, 4.5rem);
+    }
+    .drinks-stand {
+      inset-block-start: 31svh;
+      height: 38svh;
+    }
+    .drinks .drinks-arrow {
+      top: calc(50svh - 1.375rem);
+    }
+    .drinks .drinks-menu {
+      inset-block-end: calc(100lvh - 100svh + 17svh);
+    }
+  }
+
+  /* a phone on its side */
   @media (min-aspect-ratio: 1/1) and (max-height: 32rem) {
-    .drinks-list {
-      inset-block: 0.75rem 4.75rem;
+    .drinks-title {
+      inset-block-start: 0.75rem;
     }
-    .drinks-item {
-      row-gap: 0.25rem;
+    .drinks-label {
+      font-size: 0.875rem;
     }
-    .drinks-kanji {
-      width: min(30svh, 8rem);
+    .drinks-heading {
+      padding: 0;
+      font-size: 1.625rem;
+    }
+    .drinks-stand {
+      inset-block-start: 22svh;
+      height: 46svh;
     }
     .drinks-name {
-      font-size: clamp(1.75rem, 4vw, 2.25rem);
+      font-size: 1rem;
     }
-    .drinks-line {
-      padding-block-start: 0.25rem;
+    .drinks .drinks-name {
+      padding-block-start: 0.4rem;
     }
     .drinks .drinks-menu {
-      inset-block-end: 1rem;
+      min-height: 2.75rem;
+      inset-block-end: 0.6rem;
     }
   }
 
@@ -532,54 +647,107 @@
   .drinks-still {
     display: grid;
     justify-items: center;
-    gap: 3.5rem;
+    gap: clamp(2rem, 5svh, 3.5rem);
     padding-block: clamp(4rem, 12svh, 8rem);
-    padding-inline: clamp(1.25rem, 5vw, 5rem);
+    padding-inline: 1rem;
     background: var(--color-maroon);
     color: var(--color-white);
   }
-  .drinks-still-list {
+  .drinks-still .drinks-title {
+    position: static;
+  }
+  .drinks-still-ring {
     display: grid;
-    gap: 4.5rem clamp(1.5rem, 4vw, 4rem);
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem 1rem;
     width: 100%;
     max-width: 76rem;
+  }
+  .drinks-still .drinks-arrow[data-way="-1"] {
+    justify-self: end;
+  }
+  .drinks-still-list {
+    grid-column: 1 / -1;
+    display: grid;
+    /* the middle one is the big one */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 0.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .drinks-still-item {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 1.5rem 1.25rem;
+    /* the names start on one line, however many lines they take */
+    grid-template-rows: auto 4.5rem;
+    justify-items: center;
+    gap: 0.75rem;
+  }
+  .drinks-still-item button {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    border-radius: 0.875rem;
+    cursor: pointer;
+  }
+  .drinks-still-item button:focus-visible {
+    outline-color: var(--color-white);
+  }
+  .drinks-still .drinks-kanji {
+    width: 58%;
+    aspect-ratio: 1;
   }
   .drinks-still-cup {
     display: block;
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: min(56vw, 15rem);
+    width: 100%;
   }
   .drinks-still-cup img {
     display: block;
     width: 100%;
     height: auto;
   }
+  .drinks-still-item:not([data-front]) .drinks-still-cup {
+    opacity: 0.8;
+  }
+  .drinks-still .drinks-name {
+    font-size: 0.9375rem;
+  }
+  .drinks-still [data-front] .drinks-name {
+    font-size: 1.25rem;
+  }
   @media (min-width: 48rem) {
+    .drinks-still-ring {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+    }
     .drinks-still-list {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-column: 2;
+      grid-row: 1;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: clamp(1rem, 4vw, 4rem);
+    }
+    .drinks-still .drinks-arrow[data-way="-1"] {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .drinks-still .drinks-arrow[data-way="1"] {
+      grid-column: 3;
+      grid-row: 1;
     }
     .drinks-still-item {
-      grid-template-columns: minmax(0, 1fr);
-      align-content: start;
-    }
-    .drinks-still-cup {
-      width: min(100%, 15rem);
+      grid-template-rows: auto 2.5rem;
     }
     .drinks-still .drinks-kanji {
-      width: 5.5rem;
+      width: 44%;
     }
-    .drinks-still .drinks-name {
-      font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+    .drinks-still-cup {
+      width: min(100%, 17rem);
+    }
+    .drinks-still .drinks-name,
+    .drinks-still [data-front] .drinks-name {
+      font-size: clamp(1.125rem, 1.7vw, 1.625rem);
     }
   }
 }

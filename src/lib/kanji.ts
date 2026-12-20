@@ -28,9 +28,6 @@ export const kanjiStrokes: Record<KanjiNumber, readonly Stroke[]> = {
   ],
 };
 
-/** how people say it */
-export const kanjiReading: Record<KanjiNumber, string> = { 1: "ichi", 2: "ni", 3: "san" };
-
 /** thickness along the stroke, 0..1: the brush presses, lifts through the middle, presses again */
 function pressure(u: number): number {
   const ends = Math.min(1, u / 0.035) ** 0.5 * Math.min(1, (1 - u) / 0.05) ** 0.5;

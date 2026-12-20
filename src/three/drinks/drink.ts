@@ -2,11 +2,11 @@ import * as THREE from "three";
 
 import { recipeOf } from "@/data/drink-models";
 import type { FeaturedItem } from "@/data/menu";
-import { ease, linear, type DrinkBlock } from "@/lib/drinks-plan";
+import { beats, ease, KANJI, linear, strokeSpans } from "@/lib/drinks-plan";
 import { kanjiStrokes } from "@/lib/kanji";
 
 import { ModelLoader } from "../model-loader";
-import { patch, plastic, shadowMaterial, type GrowUniforms, type WaveUniforms } from "./materials";
+import { patch, plastic, shadowMaterial, type DimUniforms, type GrowUniforms, type WaveUniforms } from "./materials";
 import { buildStroke, slabTarget, waveTarget, type StrokeUniforms } from "./strokes";
 
 // One signature drink: its cup, its layers and the kanji strokes that become them. `pose` sets all of it
@@ -25,11 +25,14 @@ type Layer = { grow: GrowUniforms; groups: THREE.Group[]; driver: number; settle
 
 export type DrinkRig = {
   root: THREE.Group;
-  /** the cup's middle and the height the camera looks at from above */
   height: number;
-  surface: number;
   textures: THREE.Texture[];
-  pose: (s: number, offscreen: number, clock: number) => void;
+  /** @param facing radians about its own axis, from the ring */
+  pose: (s: number, facing: number, clock: number) => void;
+  /** 0 → 1: how much less light it stands in */
+  dim: (amount: number) => void;
+  /** 0 = the furthest cup: what is see-through in it is drawn first */
+  order: (rank: number) => void;
   dispose: () => void;
 };
 
@@ -70,7 +73,7 @@ async function loadMap(name: string, color: boolean, lite: boolean): Promise<THR
   return texture;
 }
 
-export async function loadDrink(item: FeaturedItem, block: DrinkBlock, lite: boolean): Promise<DrinkRig> {
+export async function loadDrink(item: FeaturedItem, lite: boolean): Promise<DrinkRig> {
   const { kanji, model } = item.featured;
   const recipe = recipeOf(model);
   const paper = recipe.cup === "paper";
@@ -101,10 +104,13 @@ export async function loadDrink(item: FeaturedItem, block: DrinkBlock, lite: boo
     disposables.push(mesh.geometry);
   }
 
+  const dim: DimUniforms = { uDim: { value: 0 } };
+
   // --- the cup ---
   let wave: WaveUniforms | null = null;
   let lid: Part | undefined;
-  const clear = paper ? null : { cup: plastic(lite), lid: plastic(lite) };
+  let print: Part["mesh"] | undefined;
+  const clear = paper ? null : { cup: plastic(lite, dim), lid: plastic(lite, dim) };
   if (paper && base && mask) {
     wave = { uBase: { value: base }, uMask: { value: mask }, uSweep: { value: 0 }, uMustard: { value: new THREE.Color(MUSTARD) } };
     const body = parts.get("cup_body");
@@ -112,9 +118,9 @@ export async function loadDrink(item: FeaturedItem, block: DrinkBlock, lite: boo
       // the file's own wrap already has its wave; ours arrives with the stroke
       body.mesh.material.map?.dispose();
       const { roughness } = body.mesh.material;
-      body.mesh.material = patch(new THREE.MeshStandardMaterial({ roughness, map: base }), { clip: true, wave });
+      body.mesh.material = patch(new THREE.MeshStandardMaterial({ roughness, map: base }), { dim, clip: true, wave });
     }
-    for (const [name, { mesh }] of parts) if (name !== "cup_body") mesh.material = patch(mesh.material.clone(), { clip: true });
+    for (const [name, { mesh }] of parts) if (name !== "cup_body") mesh.material = patch(mesh.material.clone(), { dim, clip: true });
   } else if (clear) {
     lid = parts.get("lid");
     const body = parts.get("cup_body");
@@ -122,6 +128,12 @@ export async function loadDrink(item: FeaturedItem, block: DrinkBlock, lite: boo
     if (lid) lid.mesh.material = clear.lid;
     if (body) body.mesh.renderOrder = 2;
     if (lid) lid.mesh.renderOrder = 3;
+    print = parts.get("print")?.mesh;
+    if (print) {
+      print.material = patch(print.material.clone(), { dim });
+      print.material.transparent = true;
+      print.renderOrder = 4;
+    }
   }
 
   // --- the strokes, and which layer each one becomes (bottom stroke, bottom layer) ---
@@ -141,7 +153,7 @@ export async function loadDrink(item: FeaturedItem, block: DrinkBlock, lite: boo
         console.warn(`[drinks] ${recipe.file} has no "${name}"`);
         continue;
       }
-      part.mesh.material = patch(part.mesh.material.clone(), { grow });
+      part.mesh.material = patch(part.mesh.material.clone(), { dim, grow });
       groups.push(part.group);
     }
     return { grow, groups, driver: n - 1 - rankOfLayer(k), settles: "settles" in layer && Boolean(layer.settles) };
@@ -149,18 +161,19 @@ export async function loadDrink(item: FeaturedItem, block: DrinkBlock, lite: boo
 
   const written = new THREE.Group();
   root.add(written);
-  // one stroke over a paper cup is written above it; otherwise the character stands behind the cup's place
-  const above = paper && n === 1;
-  const center = new THREE.Vector3(0, above ? recipe.height + 2.5 : 6.5, above ? 5.2 : paper ? 5.4 : -5.6);
+  // above the cup. What winds around a paper cup comes down in front of it
+  const center = new THREE.Vector3(0, KANJI.middle, paper ? 5.2 : 0);
+  const spans = strokeSpans(n);
   const brushes: StrokeUniforms[] = strokes.map((stroke, i) => {
     const layer = paper ? null : recipe.layers[layerOfRank(n - 1 - i)];
     const { mesh, uniforms } = buildStroke({
       stroke,
       center,
-      size: above ? 13 : 14.4,
+      size: KANJI.size,
       target: layer ? slabTarget(layer.at) : waveTarget(),
       color: layer ? layer.color : MUSTARD,
-      lag: layer ? 0 : 0.6,
+      lag: layer ? 0 : 0.22,
+      over: layer !== null,
       seed: kanji * 7 + i * 3.1,
     });
     mesh.renderOrder = 1;
@@ -176,38 +189,35 @@ export async function loadDrink(item: FeaturedItem, block: DrinkBlock, lite: boo
   root.add(shadow);
   disposables.push(shadow.geometry, shade);
 
-  const first = block.enter.from === block.enter.to;
-  const last = block.leave.to - block.leave.from < 30;
-  const turning = { from: block.join.to, to: block.leave.from };
+  const pose = (s: number, facing: number, clock: number) => {
+    // the paper cup came with the giraffe; the clear ones appear in their places, rising a little
+    const here = paper ? 1 : ease(beats.enter, s);
+    cup.visible = here > 0;
+    cup.position.y = -2.2 * (1 - here);
+    const risen = ease(beats.rise, s);
+    cup.rotation.y = facing + Math.sin(clock * 0.5 + kanji * 2.1) * 0.05 * risen;
 
-  const pose = (s: number, offscreen: number, clock: number) => {
-    const away = last ? 0 : ease(block.leave, s);
-    const here = first ? 1 : ease(block.enter, s);
-    cup.position.x = offscreen * (1 - here - away);
-    cup.visible = here > 0 && away < 1;
-    // it slides without spinning, then turns slowly: from the logo to its side
-    const turned = ease(turning, s);
-    cup.rotation.y = 0.5 * (1 - here) - 1.05 * turned + Math.sin(clock * 0.5) * 0.04 * ease(block.text, s) * (1 - away);
-    shadow.position.x = cup.position.x;
-    shadow.visible = cup.visible;
+    // it stands on something until it rises, and again once it has settled
+    const grounded = (paper ? ease(beats.enter, s) : here) * (1 - risen) + ease(beats.settle, s);
+    shadow.visible = grounded > 0;
+    shade.uniforms.uOpacity.value = 0.6 * grounded;
 
-    written.visible = s >= block.draw.from && s < block.join.to;
+    written.visible = s >= beats.draw.from && s < beats.join.to;
     brushes.forEach((brush, i) => {
-      const { draw, join } = block.strokes[i];
+      const { draw, join } = spans[i];
       const p = linear(join, s);
-      const t = linear(draw, s);
       // the brush lands, crosses, lifts
-      brush.uDraw.value = t * t * (3 - 2 * t);
+      brush.uDraw.value = ease(draw, s);
       brush.uJoin.value = paper ? p : Math.min(1, p / SLIDE);
       brush.uOpacity.value = paper ? 1 - ease({ from: 0.94, to: 1 }, p) : 1 - ease({ from: SLIDE, to: SLIDE + 0.12 }, p);
     });
 
     if (wave) {
-      const p = linear(block.join, s);
-      wave.uSweep.value = FRONT * linear({ from: 0.62, to: 0.97 }, p) + (1 - FRONT) * ease(block.text, s);
+      const p = linear(beats.join, s);
+      wave.uSweep.value = FRONT * linear({ from: 0.62, to: 0.97 }, p) + (1 - FRONT) * risen;
     }
     for (const { grow, groups, driver, settles } of layers) {
-      const p = linear(block.strokes[driver].join, s);
+      const p = linear(spans[driver].join, s);
       const open = ease({ from: SLIDE - 0.05, to: 1 }, p);
       grow.uGrow.value = 0.035 + 0.965 * open;
       grow.uWhite.value = 1 - ease({ from: SLIDE - 0.05, to: 0.8 }, p);
@@ -215,25 +225,42 @@ export async function loadDrink(item: FeaturedItem, block: DrinkBlock, lite: boo
         // what is inside a layer (its ice) shows once the layer has room for it
         group.visible = k === 0 ? p > SLIDE - 0.05 : open > 0.86;
         // ice comes in a little high and sinks to where it floats
-        if (settles) group.position.y = 0.55 * (1 - ease(block.text, s)) * open;
+        if (settles) group.position.y = 0.55 * (1 - risen) * open;
       });
     }
 
-    if (lid && clear) {
-      // it lifts off as the camera rises, and is back before the camera is
-      const open = ease({ from: 0, to: 0.62 }, ease(block.rise, s) - ease(block.fall, s));
-      lid.group.position.y = 5 * open;
-      clear.lid.opacity = 1 - open;
-      lid.group.visible = open < 0.995;
+    if (clear) {
+      clear.cup.opacity = here;
+      if (print) print.material.opacity = here;
+      if (lid) {
+        // it lifts off as the camera comes up, so one sees what is inside
+        const open = ease({ from: 0, to: 0.7 }, linear(beats.settle, s));
+        lid.group.position.y = 5 * open;
+        clear.lid.opacity = here * (1 - open);
+        lid.group.visible = open < 0.995;
+      }
     }
   };
+
+  const drawn: { mesh: THREE.Mesh; order: number }[] = [];
+  root.traverse((object) => {
+    if (object instanceof THREE.Mesh && object !== shadow) drawn.push({ mesh: object, order: object.renderOrder });
+  });
+  let rank = 0;
 
   return {
     root,
     height: recipe.height,
-    surface: recipe.surface,
     textures: [base, mask].filter((t): t is THREE.Texture => t !== null),
     pose,
+    dim: (amount) => {
+      dim.uDim.value = amount;
+    },
+    order: (next) => {
+      if (next === rank) return;
+      rank = next;
+      for (const { mesh, order } of drawn) mesh.renderOrder = order + rank * 10;
+    },
     dispose: () => {
       for (const { mesh } of parts.values()) mesh.material.dispose();
       for (const d of disposables) d.dispose();
@@ -244,10 +271,4 @@ export async function loadDrink(item: FeaturedItem, block: DrinkBlock, lite: boo
       root.removeFromParent();
     },
   };
-}
-
-/** the shadow belongs to a cup that stands: none while the giraffe holds it */
-export function setShadow(rig: DrinkRig, strength: number) {
-  const shadow = rig.root.children.find((c): c is THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> => c instanceof THREE.Mesh);
-  if (shadow) shadow.material.uniforms.uOpacity.value = 0.6 * strength;
 }

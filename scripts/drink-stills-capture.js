@@ -9,7 +9,7 @@ async (page) => {
 
   const BASE = "http://localhost:5173";
   const OUT = "source-assets/drinks";
-  await page.setViewportSize({ width: 700, height: 1200 });
+  await page.setViewportSize({ width: 1600, height: 1100 });
   await page.goto(`${BASE}/?quality=high&snap=off&monitor=off`);
   await page.waitForSelector("#signature");
   await page.waitForTimeout(400);
@@ -20,23 +20,24 @@ async (page) => {
     content:
       "html, body { background: transparent !important; scrollbar-width: none; } body *, body *::after { visibility: hidden !important; } canvas { visibility: visible !important; }",
   });
-  const drinks = await page.evaluate(async () => {
-    const url = (name) => performance.getEntriesByType("resource").map((r) => r.name).filter((n) => n.includes(name)).pop();
-    const [{ drinkBlocks }, { featuredDrinks }] = await Promise.all([import(url("/lib/drinks-plan.ts")), import(url("/data/menu.ts"))]);
-    return featuredDrinks.map((d, i) => ({ model: d.featured.model, s: drinkBlocks[i].snap }));
+  // the three stand side by side, level and with their lids on, as soon as they have risen
+  const clips = await page.evaluate(async () => {
+    const url = performance.getEntriesByType("resource").map((r) => r.name).filter((n) => n.includes("/lib/drinks-plan.ts")).pop();
+    const menu = performance.getEntriesByType("resource").map((r) => r.name).filter((n) => n.includes("/data/menu.ts")).pop();
+    const [{ beats, cupAt, drinksView, projectDrink, shotAt, AIM }, { featuredDrinks }] = await Promise.all([import(url), import(menu)]);
+    const s = beats.settle.from;
+    const section = document.querySelector("#signature");
+    const svh = section.querySelector(".drinks-fold").clientHeight / 100;
+    window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY + s * svh, behavior: "instant" });
+    while (Math.abs(drinksView.s - s) > 0.05) await new Promise(requestAnimationFrame);
+    const shot = shotAt(s, drinksView.size, {});
+    return featuredDrinks.map((d, i) => {
+      const at = { x: 0, y: 0 };
+      const { x, y, z } = cupAt(i, s, 0, shot, drinksView.size, {});
+      const height = projectDrink(shot, x, y + AIM, z, at) * 14.6;
+      return { model: d.featured.model, clip: { x: at.x - height * 0.4, y: at.y - height / 2, width: height * 0.8, height } };
+    });
   });
-  for (const { model, s } of drinks) {
-    const clip = await page.evaluate((s) => {
-      const section = document.querySelector("#signature");
-      const svh = section.querySelector(".drinks-fold").clientHeight / 100;
-      window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY + s * svh, behavior: "instant" });
-      const cup = section.querySelector(".drinks-cup").getBoundingClientRect();
-      const height = cup.height * 1.12;
-      const width = height * 0.8;
-      return { x: cup.left + (cup.width - width) / 2, y: section.querySelector(".drinks-cup").offsetTop - cup.height * 0.05, width, height };
-    }, s);
-    await page.waitForTimeout(3000); // the scrub settles
-    await page.screenshot({ path: `${OUT}/${model}.png`, omitBackground: true, clip });
-  }
+  for (const { model, clip } of clips) await page.screenshot({ path: `${OUT}/${model}.png`, omitBackground: true, clip });
   return "ok";
 }

@@ -72,8 +72,8 @@ gsap.ticker.lagSmoothing(0);
 | Tier      | DPR max          | Giraffe | Drinks        | Environment map |
 | --------- | ---------------- | ------- | ------------- | --------------- |
 | low (0–1) | 1                | images  | `-lite` GLBs  | 64–128 px       |
-| mid (2)   | 1.5              | 3D      | full GLBs     | 128 px          |
-| high (3)  | 2 (phones 1.5)   | 3D      | full GLBs     | 256 px          |
+| mid (2)   | 1.5              | 3D      | full GLBs (phones: lite clear cups) | 128 px          |
+| high (3)  | 2 (phones 1.5)   | 3D      | full GLBs (phones: lite clear cups) | 256 px          |
 
 Tiers only change quality. They never remove the story, the lens, the giraffe, the drinks or the menu.
 
@@ -109,13 +109,14 @@ Tiers only change quality. They never remove the story, the lens, the giraffe, t
   - `data-giraffe` on the section says who draws: `poster`, `images` (asked for, loading), `dom`, `live`. Decided once, at the starting tier; a later step down only lowers the DPR. With the DOM rig the canvas sleeps while the giraffe is on screen.
   - The textures are drawn as they are (no colour space, no tone mapping, premultiplied), so the 3D matches the images. No depth buffer: the order is the painting's.
   - What has its own clock is in `pose.ts`: the look (the shared input and `constrainLook`, then 30% of the yaw and 50% of the pitch) and the ear twitch (5°, every 5–11 s, one ear). `lookFrom` (`src/lib/look-from.ts`) tells the look input where the face is.
-- **The signature drinks (一 二 三):** `src/lib/drinks-plan.ts` holds the whole choreography as pure functions of `drinksView.s` (svh, one scrubbed timeline in `signature.tsx`); the 3D (`src/three/drinks/`, View index 2, its own lazy chunk) only reads it. One motion at a time, nothing overshoots, nothing is poured.
+- **The signature drinks (一 二 三):** all three form at the same time, in one scene. `src/lib/drinks-plan.ts` holds the whole choreography as pure functions of `drinksView`: `s` (svh, one scrubbed timeline in `signature.tsx`), `turn` (the ring, written only by `src/lib/drinks-ring.ts`) and `size` (the measured layout). The 3D (`src/three/drinks/`, View index 2, its own lazy chunk) and the names and buttons over the cups read the same numbers, so they line up. Nothing overshoots, nothing is poured.
   - The section overlaps the giraffe's end (`DRINKS_FROM`), so one cup leaves the mouth and travels down. `mouthNow` (`giraffe-plan.ts`), written by whichever giraffe is drawing, says where the mouth is; an ellipse in the cup's shader (`muzzle`) keeps the muzzle in front of the rim. With the DOM giraffe, `data-over` on the canvas lifts it above the images for the hand-off.
-  - Strokes are ribbons that bend onto a target: the paper cup's wave (`waveTarget`; the print then appears through the mask with a `wave` uniform) or a layer of the drink (`slabTarget`). A layer then grows between two clip heights.
-  - The clear plastic is a cheap fresnel shader, not transmission, which would draw the scene twice.
+  - Strokes are ribbons that bend onto a target: the paper cup's wave (`waveTarget`, around the cup and never through it; the print then appears through the mask with a `wave` uniform) or a layer of the drink (`slabTarget`, over the rim first, then down). A layer then grows between two clip heights. Each drink's strokes share the same beat (`strokeSpans`), so the three start and end together.
+  - One camera sees all three cups: no second View, no extra pass. The clear plastic is a cheap fresnel shader, not transmission, which would draw the scene twice. Phones load the `-lite` clear cups on every tier.
+  - The ring: `turn` only counts once the cups settle (`turn * settle`), so scrolling back up undoes it. Its surface has `touch-action: pan-y`: vertical swipes stay the browser's. It always lands on a cup, power3.out, no bounce.
   - The strokes' number comes from `featured.kanji` in `menu.ts`, the layers from `src/data/drink-models.ts`: swapping a drink is data only.
   - Each mesh is drawn once into a single pixel while idle (`warm`), or its first frame on screen drops ~300 ms on a slow phone.
-  - Phones snap, one drink per swipe (`nextStop`); a fast-forward stopped by hand in here rests where it was stopped (`takeStop`). `?snap=off` turns it off in dev, for screenshots.
+  - Phones snap only until the drinks are made (`settleAt`); past the last stop the page scrolls freely. A fast-forward stopped by hand in here rests where it was stopped (`takeStop`). `?snap=off` turns it off in dev, for screenshots.
 - **The menu's shelves (`menu.tsx`, `use-shelf.ts`, `src/menu.css`):** the row is a native scroller with scroll-snap; JavaScript only adds mouse drag, the arrow buttons and Firefox's shift+wheel. Never take over its touch or its vertical scroll. GSAP moves `.cup-rise` once (the cups on screen rise onto the shelf, power3.out, no bounce); CSS tilts the picture on hover, with a mouse only. `/menu` runs the same component.
 - **Fast-forward (`src/lib/fast-forward.ts`):** one Lenis scroll through every scene on the way, never a jump, so the scrubbed timelines stay in step. The Menu button takes 5 s from the top of the page and its share of that from nearer (never under 1.4 s); slow start, steady middle, gentle landing (`glide`). A touch, click, wheel or key stops it at that pixel. The keyboard's focus moves on landing.
 - **Resizes:** a phone URL bar must never refresh or move anything (`ignoreMobileResize`, `lvh` for fixed and sticky stages, `svh` for scroll lengths). A real resize or rotation keeps the visitor's place: `src/lib/scroll-anchor.ts` restores the same fraction of the same section after the refresh. Measure the 3D canvas through its wrapper box (`StageRoot`), never the canvas, whose size R3F pins inline. Inside a drei `View`, `useThree` size is not updated on a resize: anything laid out for the screen reads the View's own box.

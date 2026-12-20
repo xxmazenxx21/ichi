@@ -86,7 +86,7 @@ export const stage = {
     if (snapshot.status === "fallback" && giraffe === "live") return;
     set({ giraffe });
   },
-  /** chunk side: the first cup is drawn (or the drinks' 3D gave up) */
+  /** chunk side: the three cups are in (or the drinks' 3D gave up) */
   setDrinks(drinks: "live" | "failed"): void {
     if (snapshot.drinks === "failed") return;
     set({ drinks });

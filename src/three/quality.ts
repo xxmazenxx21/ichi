@@ -9,6 +9,8 @@ import { getGPUTier } from "@pmndrs/detect-gpu";
 //   2      mid    1.5                128 px    3D        full models
 //   3      high   2 (phones 1.5)     256 px    3D        full models
 //
+// Phones get the -lite clear cups on every level: three drinks are on screen at once.
+//
 // The GPU tier picks the starting level; drei's PerformanceMonitor then steps
 // it down at runtime if frames drop (and back up, never above where it
 // started). Only the DPR changes at runtime: the environment is baked once,

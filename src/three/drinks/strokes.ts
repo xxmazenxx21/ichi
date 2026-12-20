@@ -12,22 +12,34 @@ export type StrokeUniforms = {
   uJoin: THREE.IUniform<number>;
   /** how much later the far end arrives (it winds onto the paper cup; into the clear cup it slides whole) */
   uLag: THREE.IUniform<number>;
+  /** 1 = over the rim first and then down, so it never crosses the wall of a clear cup; 0 = straight there */
+  uOver: THREE.IUniform<number>;
   uOpacity: THREE.IUniform<number>;
   uFrom: THREE.IUniform<THREE.Color>;
   uTo: THREE.IUniform<THREE.Color>;
   uSeed: THREE.IUniform<number>;
 };
 
+/** the paper cup's sleeve: z0, r0, z1, r1 (scripts/cups/geometry.py) */
+const SLEEVE = { z0: 1.15, r0: 3.24, z1: 11.64, r1: 4.2 };
+
 const vertexShader = /* glsl */ `
   attribute vec3 target;
-  uniform float uJoin; uniform float uLag;
+  uniform float uJoin; uniform float uLag; uniform float uOver;
   varying vec2 vUv; varying float vJoined;
   void main() {
     vUv = uv;
     float t = clamp(uJoin * (1.0 + uLag) - uv.x * uLag, 0.0, 1.0);
     t = t * t * (3.0 - 2.0 * t);
     vJoined = t;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(position, target, t), 1.0);
+    float across = mix(t, smoothstep(0.0, 0.5, t), uOver);
+    float down = mix(t, t * t, uOver);
+    vec3 at = vec3(mix(position.x, target.x, across), mix(position.y, target.y, down), mix(position.z, target.z, across));
+    // around a paper cup, never through it
+    float wall = ${SLEEVE.r0.toFixed(2)} + ${((SLEEVE.r1 - SLEEVE.r0) / (SLEEVE.z1 - SLEEVE.z0)).toFixed(4)} * (clamp(at.y, 0.0, 12.0) - ${SLEEVE.z0.toFixed(2)}) + 0.05;
+    float r = max(length(at.xz), 0.001);
+    at.xz *= mix(max(1.0, wall / r), 1.0, uOver);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
   }
 `;
 const fragmentShader = /* glsl */ `
@@ -62,10 +74,11 @@ type Options = {
   target: (u: number, v: number, out: THREE.Vector3) => THREE.Vector3;
   color: THREE.ColorRepresentation;
   lag: number;
+  over: boolean;
   seed: number;
 };
 
-export function buildStroke({ stroke, center, size, target, color, lag, seed }: Options) {
+export function buildStroke({ stroke, center, size, target, color, lag, over, seed }: Options) {
   const COLUMNS = 72;
   const ROWS = 8;
   const flat: number[] = [];
@@ -98,6 +111,7 @@ export function buildStroke({ stroke, center, size, target, color, lag, seed }: 
     uDraw: { value: 0 },
     uJoin: { value: 0 },
     uLag: { value: lag },
+    uOver: { value: over ? 1 : 0 },
     uOpacity: { value: 1 },
     uFrom: { value: new THREE.Color("#ffffff") },
     uTo: { value: new THREE.Color(color) },
@@ -127,8 +141,6 @@ const WAVE_EDGES = [
   [[-28, -0.06], [-11, 0.02], [8, 0.104], [32, 0.19], [56, 0.2875], [74, 0.402], [85, 0.62], [92, 0.86], [98, 1.1]],
   [[56, -0.07], [51.6, 0.017], [48.6, 0.1], [56, 0.215], [67, 0.278], [79, 0.34], [89, 0.5], [99, 0.655], [113, 0.75], [125, 0.844], [128.4, 0.9], [125, 0.985], [120, 1.1]],
 ] as const;
-/** the sleeve: z0, r0, z1, r1 (scripts/cups/geometry.py) */
-const SLEEVE = { z0: 1.15, r0: 3.24, z1: 11.64, r1: 4.2 };
 
 function edgeCurve(points: readonly (readonly [number, number])[]) {
   return new THREE.CatmullRomCurve3(points.map(([angle, t]) => new THREE.Vector3(angle / 60, t, 0)));

@@ -4,6 +4,7 @@ import * as THREE from "three";
 //   clip   the giraffe's muzzle covers the part of the cup it holds
 //   grow   a layer opens from a thin slab, where a kanji stroke slid in, to its full height
 //   wave   the printed wave sweeps around the paper cup (base picture + the wave's mask)
+//   dim    a cup at the side of a phone's ring stands in less light
 // The clear plastic is ours: the GLB's transmission would draw the whole scene twice a frame.
 // Thin PET hardly bends light, so reflections and a pale edge are all there is to see.
 
@@ -29,12 +30,20 @@ export type WaveUniforms = {
   uMustard: THREE.IUniform<THREE.Color>;
 };
 
-type Patch = { clip?: boolean; grow?: GrowUniforms; wave?: WaveUniforms };
+/** one per drink: 0 = itself, 1 = dimmed */
+export type DimUniforms = { uDim: THREE.IUniform<number> };
 
-export function patch<M extends THREE.MeshStandardMaterial>(material: M, { clip, grow, wave }: Patch): M {
+type Patch = { dim: DimUniforms; clip?: boolean; grow?: GrowUniforms; wave?: WaveUniforms };
+
+/** the last step, on the colour that goes to the screen: a warm shade */
+const DIM = /* glsl */ `#include <colorspace_fragment>
+gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.72, 0.66, 0.64), uDim);`;
+
+export function patch<M extends THREE.MeshStandardMaterial>(material: M, { dim, clip, grow, wave }: Patch): M {
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, clip ? { uMuzzle: muzzle } : {}, grow, wave);
+    Object.assign(shader.uniforms, dim, clip ? { uMuzzle: muzzle } : {}, grow, wave);
     let { vertexShader: vs, fragmentShader: fs } = shader;
+    fs = fs.replace("#include <common>", "#include <common>\nuniform float uDim;").replace("#include <colorspace_fragment>", DIM);
     if (grow) {
       vs = vs
         .replace("#include <common>", `#include <common>\nuniform float uGrow; uniform float uAt;\n${WALL}`)
@@ -88,7 +97,7 @@ export function patch<M extends THREE.MeshStandardMaterial>(material: M, { clip,
 }
 
 /** @param thin one skin (the lite cups) instead of a closed wall */
-export function plastic(thin: boolean): THREE.MeshStandardMaterial {
+export function plastic(thin: boolean, dim: DimUniforms): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({
     name: "plastic",
     color: 0xf4efe9,
@@ -99,16 +108,20 @@ export function plastic(thin: boolean): THREE.MeshStandardMaterial {
     forceSinglePass: true,
   });
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <opaque_fragment>",
-      // reflections add their own light; the plastic itself is only a haze, denser where it is seen edge-on
-      `float facing = abs(dot(normalize(vViewPosition), normal));
-      float haze = mix(0.035, 0.42, pow(1.0 - facing, 2.6));
-      vec3 shine = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
-      float glint = clamp(max(shine.r, max(shine.g, shine.b)), 0.0, 1.0);
-      float cover = haze + glint * (1.0 - haze);
-      gl_FragColor = vec4((diffuseColor.rgb * 0.62 * haze + shine) / max(cover, 1e-3), cover * opacity);`,
-    );
+    Object.assign(shader.uniforms, dim);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uDim;")
+      .replace("#include <colorspace_fragment>", DIM)
+      .replace(
+        "#include <opaque_fragment>",
+        // reflections add their own light; the plastic itself is only a haze, denser where it is seen edge-on
+        `float facing = abs(dot(normalize(vViewPosition), normal));
+        float haze = mix(0.035, 0.42, pow(1.0 - facing, 2.6));
+        vec3 shine = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
+        float glint = clamp(max(shine.r, max(shine.g, shine.b)), 0.0, 1.0);
+        float cover = haze + glint * (1.0 - haze);
+        gl_FragColor = vec4((diffuseColor.rgb * 0.62 * haze + shine) / max(cover, 1e-3), cover * opacity);`,
+      );
   };
   material.customProgramCacheKey = () => "drinks-plastic";
   return material;

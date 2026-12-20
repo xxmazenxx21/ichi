@@ -25,7 +25,7 @@ export type Featured = {
   kanji: 1 | 2 | 3;
   /** the cup and what is in it (src/data/drink-models.ts) */
   model: DrinkModel;
-  /** our own line, in the voice of brand/brand.md §6: short, one joke at most, no claims */
+  /** our own line, in the voice of brand/brand.md §6: short, one joke at most, no claims. Not shown for now */
   line: string;
 };
 

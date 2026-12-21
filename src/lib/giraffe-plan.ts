@@ -23,7 +23,7 @@ import { PAINTING } from "@/data/giraffe-layers";
 /** svh of scroll while the stage is stuck */
 export const GIRAFFE_RUN = 288;
 
-/** the carrot's way out; the cup's way in is the same curve */
+/** the carrot's way out. The cup comes in meanwhile (cupAway), and only once it can be drawn (trade.ts) */
 export const CARROT = { from: 166, to: 233 } as const;
 /** the line beside the trade: in, and out again before the painting leaves */
 export const TRADE_LINE = { from: 226, to: 246, out: GIRAFFE_RUN - 9 } as const;
@@ -142,7 +142,7 @@ export function popAt(s: number): number {
   return smooth(8, 90, s) - 0.35 * smooth(90, 160, s);
 }
 
-/** the carrot's way out */
+/** the carrot's way out. `s` is trade.s: it waits for the cup */
 export function carrotAt(s: number) {
   const t = clamp01((s - CARROT.from) / (CARROT.to - CARROT.from));
   const slide = t * t * (3 - 2 * t);
@@ -158,6 +158,14 @@ export function carrotAt(s: number) {
     /** the mouth that holds it (1) → the mouth without it (0) */
     mouth: 1 - smooth(0.4, 0.8, t),
   };
+}
+
+/**
+ * The cup's way in, 1 (off the screen, on the right) → 0 (in the mouth). It is there as the carrot's tip
+ * slips out on the other side, so the mouth is never empty.
+ */
+export function cupAway(s: number): number {
+  return 1 - smooth(CARROT.from, CARROT.from + (CARROT.to - CARROT.from) * 0.62, s);
 }
 
 /** a point of the painting, at a depth, on the stage (CSS px); returns px per painting px there */

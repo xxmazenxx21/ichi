@@ -6,7 +6,9 @@ import * as THREE from "three";
 import { giraffeRects, type GiraffeLayer } from "@/data/giraffe-layers";
 import { cameraAt, carrotAt, DEPTH, FOV, giraffeView, HEAD_PIVOT, MOUTH, mouthNow, popAt, type GiraffeCamera } from "@/lib/giraffe-plan";
 import { stage } from "@/lib/stage";
+import { trade } from "@/lib/trade";
 
+import { LAYERS as ORDER } from "../files";
 import { attachLookInput } from "./look-input";
 import { createPose, EAR_JOINT } from "./pose";
 import { loadDepth, loadLayer, releaseTexture } from "./textures";
@@ -43,9 +45,6 @@ const fragmentShader = /* glsl */ `
     gl_FragColor = texture2D(uMap, vUv) * uOpacity;
   }
 `;
-
-/** back to front. The frame stands before the neck, the head before the frame */
-const ORDER = ["canvas", "shadow", "carrot-shadow", "neck", "frame", "ear-left", "ear-right", "head", "carrot", "crease", "mouth"] as const satisfies readonly GiraffeLayer[];
 
 type Uniforms = {
   uMap: THREE.IUniform<THREE.Texture | null>;
@@ -175,7 +174,7 @@ export default function GiraffeScene({ view, phone }: { view: HTMLElement; phone
     const pop = popAt(s);
     poseRef.current ??= createPose();
     const pose = poseRef.current.step(delta);
-    const carrot = carrotAt(s);
+    const carrot = carrotAt(trade.s);
     const { layers, head } = rig;
     // a little form even while it hangs flat, or the first look would turn a card
     const relief = Math.max(pop, 0.3 * pose.awake);
@@ -222,10 +221,8 @@ export default function GiraffeScene({ view, phone }: { view: HTMLElement; phone
     const { layers } = rig;
     const root = rootRef.current;
     const run = async () => {
-      // phones never show these close: half the pixels are enough
-      const soft = new Set<GiraffeLayer>(phone ? ["canvas", "shadow", "carrot-shadow", "frame"] : []);
       const [maps, headDepth, neckDepth] = await Promise.all([
-        Promise.all(ORDER.map((name) => loadLayer(name, soft.has(name) ? 1 : 2))),
+        Promise.all(ORDER.map((name) => loadLayer(name, phone))),
         loadDepth("head"),
         loadDepth("neck"),
       ]);

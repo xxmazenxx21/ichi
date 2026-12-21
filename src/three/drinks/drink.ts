@@ -4,7 +4,9 @@ import { recipeOf } from "@/data/drink-models";
 import type { FeaturedItem } from "@/data/menu";
 import { beats, ease, KANJI, linear, strokeSpans } from "@/lib/drinks-plan";
 import { kanjiStrokes } from "@/lib/kanji";
+import { take } from "@/lib/preload";
 
+import { mapsOf, mapUrl, modelUrl } from "../files";
 import { ModelLoader } from "../model-loader";
 import { patch, plastic, shadowMaterial, type DimUniforms, type GrowUniforms, type WaveUniforms } from "./materials";
 import { buildStroke, slabTarget, waveTarget, type StrokeUniforms } from "./strokes";
@@ -12,7 +14,6 @@ import { buildStroke, slabTarget, waveTarget, type StrokeUniforms } from "./stro
 // One signature drink: its cup, its layers and the kanji strokes that become them. `pose` sets all of it
 // from the scroll position alone. Units: centimetres, the cup stands on y = 0, its logo faces +z.
 
-const MODELS = `${import.meta.env.BASE_URL}models`;
 /** the wave's mustard (--color-mustard) */
 const MUSTARD = "#e3a53a";
 /** the share of a stroke's way in that is sliding; then its layer opens */
@@ -59,9 +60,7 @@ function toCentimetres(mesh: THREE.Mesh) {
 }
 
 async function loadMap(name: string, color: boolean, lite: boolean): Promise<THREE.Texture> {
-  const response = await fetch(`${MODELS}/textures/${name}.webp`);
-  if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
-  const image = await createImageBitmap(await response.blob(), {
+  const image = await createImageBitmap(await take(mapUrl(name)), {
     colorSpaceConversion: "none",
     ...(lite ? { resizeWidth: 1024, resizeHeight: 512, resizeQuality: "high" } : null),
   });
@@ -77,10 +76,11 @@ export async function loadDrink(item: FeaturedItem, lite: boolean): Promise<Drin
   const { kanji, model } = item.featured;
   const recipe = recipeOf(model);
   const paper = recipe.cup === "paper";
+  const [wrap, waveMask] = mapsOf(model);
   const [gltf, base, mask] = await Promise.all([
-    new ModelLoader().loadAsync(`${MODELS}/${recipe.file}${lite ? "-lite" : ""}.glb`),
-    paper ? loadMap("cup-hot-wrap-base", true, lite) : null,
-    paper ? loadMap("cup-hot-wave-mask", false, lite) : null,
+    take(modelUrl(model, lite)).then(async (file) => new ModelLoader().parseAsync(await file.arrayBuffer(), "")),
+    wrap ? loadMap(wrap, true, lite) : null,
+    waveMask ? loadMap(waveMask, false, lite) : null,
   ]);
 
   const root = new THREE.Group();

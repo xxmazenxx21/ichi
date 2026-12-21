@@ -117,33 +117,17 @@ function settleAt(progress: number, direction: number): number {
   return (next ?? s) / DRINKS_RUN;
 }
 
-type IdleWindow = Window & { requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number };
-
 function SignatureScrub() {
   const sectionRef = useRef<HTMLElement>(null);
   const ringRef = useRef<Ring>(null);
   const [front, setFront] = useState(0);
-  const { drinks } = useStage();
+  const { status, drinks } = useStage();
 
-  // the 3D is asked for once the giraffe's layers are in, long before its mouth is empty
+  // the 3D is asked for as soon as there is a canvas: its files came with the intro (early-stage.ts), and
+  // the giraffe keeps its carrot until the first cup can be drawn (trade.ts)
   useEffect(() => {
-    let timer = 0;
-    const ask = () => {
-      const { status, giraffe } = stage.getSnapshot();
-      if (timer || status !== "live" || (giraffe !== "live" && giraffe !== "dom")) return;
-      timer = window.setTimeout(() => {
-        const w = window as IdleWindow;
-        if (w.requestIdleCallback) w.requestIdleCallback(requestDrinks, { timeout: 1500 });
-        else requestDrinks();
-      }, 600);
-    };
-    const unsubscribe = stage.subscribe(ask);
-    ask();
-    return () => {
-      unsubscribe();
-      window.clearTimeout(timer);
-    };
-  }, []);
+    if (status === "live") requestDrinks();
+  }, [status]);
 
   useGSAP(
     () => {
@@ -250,7 +234,8 @@ function SignatureScrub() {
           placed = "off";
           return;
         }
-        const key = `${s.toFixed(2)} ${drinksView.turn.toFixed(4)}`;
+        const { arrived } = drinksView;
+        const key = `${s.toFixed(2)} ${drinksView.turn.toFixed(4)} ${arrived.join()}`;
         if (key === placed) return;
         placed = key;
 
@@ -269,7 +254,9 @@ function SignatureScrub() {
           // in a row all three are, except the one that is passing behind the others
           const away = Math.abs(placeOf(i, drinksView.turn, size.wide));
           const named = size.wide ? 1 - (away - 1) * 2.6 : 1 - away * 2;
-          name.style.opacity = (shown * Math.min(1, Math.max(0, named))).toFixed(3);
+          // a name comes with its cup, never before it
+          const there = ease({ from: 0.6, to: 1 }, arrived[i]);
+          name.style.opacity = (shown * there * Math.min(1, Math.max(0, named))).toFixed(3);
           name.style.transform = `translate3d(${at.x.toFixed(1)}px, ${(at.y + 14 * (1 - shown)).toFixed(1)}px, 0) translateX(-50%)`;
         });
         const side = cupAt((homeOf(size.wide) + 1) % 3, s, 0, shot, size, place);

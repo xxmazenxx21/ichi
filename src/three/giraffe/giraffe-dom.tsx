@@ -4,6 +4,7 @@ import { giraffeRects, type GiraffeLayer } from "@/data/giraffe-layers";
 import { cameraAt, carrotAt, DEPTH, giraffeAssets, giraffeView, HEAD_PIVOT, MOUTH, mouthNow, popAt, project, type GiraffeCamera } from "@/lib/giraffe-plan";
 import { gsap } from "@/lib/gsap";
 import { stage } from "@/lib/stage";
+import { trade } from "@/lib/trade";
 
 import { attachLookInput } from "./look-input";
 import { createPose, EAR_JOINT } from "./pose";
@@ -85,7 +86,7 @@ export default function GiraffeDom({ section }: { section: HTMLElement }) {
       const s = giraffeView.s;
       const pop = popAt(s);
       const pose = step(dt);
-      const carrot = carrotAt(s);
+      const carrot = carrotAt(trade.s);
       cameraAt(s, giraffeView.reveal, w, h, seen, camera);
 
       // the mouth turns with the head, like every item of it below

@@ -249,7 +249,7 @@ function StageCanvas({ quality }: { quality: Quality }) {
               <DrinksErrorGate>
                 <Suspense fallback={null}>
                   {/* decided once, like the giraffe: a later step down only lowers the DPR */}
-                  <DrinksScene lite={quality.level <= 1} phone={quality.phone} envResolution={quality.envResolution} />
+                  <DrinksScene quality={quality} />
                 </Suspense>
               </DrinksErrorGate>
             </View>,

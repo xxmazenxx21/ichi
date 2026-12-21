@@ -8,7 +8,7 @@
 // The stage overlaps the end of the giraffe (it sticks at the giraffe's s = DRINKS_FROM), so one cup
 // can leave the giraffe's mouth and travel down into this section.
 //
-//     6 …  73   the trade: the carrot slides out, the cup slides in (giraffe-plan.ts, same curve)
+//     6 …  73   the trade: the carrot slides out, the cup slides in (giraffe-plan.ts); waits for the cup (trade.ts)
 //    73 … 128   the giraffe holds the cup
 //   128 … 232   the painting scrolls away; the cup travels down to its place, 一
 //   214 … 240   the two clear cups appear in theirs, empty
@@ -90,6 +90,8 @@ export const drinksView = {
   turn: 0,
   onScreen: false,
   size: null as StageSize | null,
+  /** 0 → 1 per drink, written by the 3D: 0 = not loaded yet, 1 = it stands where the scroll says */
+  arrived: [0, 0, 0],
 };
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));

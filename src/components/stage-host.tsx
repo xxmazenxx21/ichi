@@ -2,19 +2,12 @@ import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import { bootProgress } from "@/lib/boot-progress";
 import { STAGE_TASK } from "@/lib/boot-tasks";
+import { prepareStage } from "@/lib/early-stage";
 import { stage, useStage } from "@/lib/stage";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 
 /** the whole 3D stage: three, R3F, drei and the scenes — its own chunk (src/three/stage.tsx) */
 const Stage = lazy(() => import("@/three/stage"));
-
-/**
- * The small prepare chunk (the GPU tier) starts together with the 3D chunk, not
- * after it. The stage awaits the same promise.
- */
-function startPrepare() {
-  import("@/three/prepare").then((m) => m.prepareStage()).catch(() => undefined);
-}
 
 /** the images cover: the 3D never stands between the visitor and the page */
 function giveUp() {
@@ -33,9 +26,11 @@ export function StageHost() {
   const calm = usePrefersReducedMotion();
   const wanted = requested && !calm;
   const webgl = typeof WebGLRenderingContext !== "undefined";
+  // the GPU tier starts together with the 3D chunk, not after it, if the intro was skipped before it
+  // asked for it. The stage awaits the same promise
   useEffect(() => {
-    if (wanted && webgl) startPrepare();
-  }, [wanted, webgl]);
+    if (wanted) prepareStage();
+  }, [wanted]);
   if (!wanted || status === "fallback") return null;
   if (!webgl) {
     queueMicrotask(giveUp);

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { framedWidths, giraffeRects } from "@/data/giraffe-layers";
 import { DrinkStill } from "@/components/drink-still";
@@ -7,11 +7,12 @@ import { featuredDrinks } from "@/data/menu";
 import { bootProgress } from "@/lib/boot-progress";
 import { FIRST_FRAME_TASK } from "@/lib/boot-tasks";
 import { DRINKS_FROM, DRINKS_RUN } from "@/lib/drinks-plan";
-import { cameraAt, carrotAt, DEPTH, FACE, GIRAFFE_RUN, giraffeAssets, giraffeView, MOUTH, mouthNow, popAt, project, TRADE_LINE, type GiraffeCamera } from "@/lib/giraffe-plan";
+import { cameraAt, cupAway, DEPTH, FACE, GIRAFFE_RUN, giraffeAssets, giraffeView, CARROT, MOUTH, mouthNow, popAt, project, TRADE_LINE, type GiraffeCamera } from "@/lib/giraffe-plan";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { lookFrom } from "@/lib/look-from";
 import { scrub } from "@/lib/motion-tokens";
 import { useStage } from "@/lib/stage";
+import { setCupReady, stepTrade, trade } from "@/lib/trade";
 import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 
 /** the layers as images, for the low tiers: its own chunk, only downloaded there */
@@ -92,8 +93,10 @@ function GiraffeStill() {
 function GiraffeScrub() {
   const sectionRef = useRef<HTMLElement>(null);
   const [section, setSection] = useState<HTMLElement | null>(null);
-  const { giraffe, status } = useStage();
+  const { giraffe, status, drinks } = useStage();
   const noStage = status === "fallback";
+  // the 3D cup cannot come: its picture takes its place in the mouth
+  const picture = noStage || drinks === "failed";
   const images = noStage || giraffe === "images" || giraffe === "dom";
 
   useGSAP(
@@ -103,20 +106,14 @@ function GiraffeScrub() {
       const fold = el?.querySelector<HTMLElement>(".giraffe-fold");
       const poster = el?.querySelector<HTMLElement>(".giraffe-poster");
       const slot = el?.querySelector<HTMLElement>(".giraffe-cup-slot");
-      if (!el || !box || !fold || !poster || !slot) return;
+      const line = el?.querySelector<HTMLElement>(".giraffe-line");
+      if (!el || !box || !fold || !poster || !slot || !line) return;
       setSection(el);
 
       gsap.timeline({
         scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: scrub.scene },
       })
-        .to(giraffeView, { s: GIRAFFE_RUN, duration: GIRAFFE_RUN, ease: "none" }, 0)
-        .fromTo(
-          el.querySelector(".giraffe-line"),
-          { opacity: 0, y: 14 },
-          { opacity: 1, y: 0, duration: TRADE_LINE.to - TRADE_LINE.from, ease: "power2.out" },
-          TRADE_LINE.from,
-        )
-        .to(el.querySelector(".giraffe-line"), { opacity: 0, duration: GIRAFFE_RUN - TRADE_LINE.out, ease: "none" }, TRADE_LINE.out);
+        .to(giraffeView, { s: GIRAFFE_RUN, duration: GIRAFFE_RUN, ease: "none" }, 0);
 
       let w = 0;
       let h = 0;
@@ -125,13 +122,13 @@ function GiraffeScrub() {
       const camera: GiraffeCamera = { x: 0, y: 0, zoom: 1, distance: 1, drift: 0 };
       const at = { x: 0, y: 0 };
       let drawn = "";
-      const cup = slot.querySelector<HTMLElement>(".drinks-still-cup");
 
       const place = () => {
         if (!w) return;
         const { s, reveal } = giraffeView;
-        const layered = el.dataset.giraffe === "live" || el.dataset.giraffe === "dom";
-        const key = `${layered} ${s.toFixed(3)} ${reveal.toFixed(5)} ${w} ${h}`;
+        const layered = isLayered();
+        const cup = slot.querySelector<HTMLElement>(".drinks-still-cup");
+        const key = `${layered} ${cup !== null} ${s.toFixed(3)} ${trade.s.toFixed(3)} ${reveal.toFixed(5)} ${w} ${h}`;
         const top = el.getBoundingClientRect();
         cameraAt(s, reveal, w, h, seen, camera);
         // the look is measured from the giraffe's face
@@ -145,14 +142,23 @@ function GiraffeScrub() {
           const scale = project(camera, w, h, fx0, fy0, 0, at) / posterZoom;
           poster.style.transform = `translate3d(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
         }
+        // the line is about the trade: it comes when that has happened, not before
+        const said = 1 - (1 - Math.min(1, Math.max(0, (trade.s - TRADE_LINE.from) / (TRADE_LINE.to - TRADE_LINE.from)))) ** 2;
+        line.style.opacity = (said * (1 - Math.max(0, trade.s - TRADE_LINE.out) / (GIRAFFE_RUN - TRADE_LINE.out))).toFixed(3);
+        line.style.transform = `translate3d(0, ${(14 * (1 - said)).toFixed(2)}px, 0)`;
         if (!cup) return;
         // the still cup, where the 3D one cannot be drawn: in from the other side as the carrot leaves
         const size = project(camera, w, h, mouthNow.x, mouthNow.y, DEPTH.head * popAt(s), at) * MOUTH.width;
-        cup.style.transform = `translate(${(1050 + carrotAt(s).x) * (100 / MOUTH.width)}px, 0)`;
+        cup.style.transform = `translate(${1050 * cupAway(trade.s) * (100 / MOUTH.width)}px, 0)`;
         slot.style.transform = `translate3d(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${(size / 100).toFixed(4)})`;
       };
 
-      const draw = () => {
+      const isLayered = () => el.dataset.giraffe === "live" || el.dataset.giraffe === "dom";
+      const draw = (_time: number, delta: number) => {
+        stepTrade(isLayered(), Math.min(delta, 50) / 1000);
+        // for QA: what the giraffe has, as far as the scroll and the cup allow
+        const holds = trade.s > CARROT.from ? "cup" : "carrot";
+        if (el.dataset.trade !== holds) el.dataset.trade = holds;
         if (giraffeView.onScreen) place();
         else lookFrom.valid = false;
       };
@@ -187,9 +193,23 @@ function GiraffeScrub() {
         giraffeView.s = 0;
       };
     },
-    // the slot only holds a cup without the 3D
-    { scope: sectionRef, dependencies: [noStage], revertOnUpdate: true },
+    { scope: sectionRef },
   );
+
+  useEffect(() => {
+    if (!picture) return;
+    let gone = false;
+    const img = sectionRef.current?.querySelector<HTMLImageElement>(".giraffe-cup-slot img");
+    if (!img) return;
+    // it waits off the screen, where a lazy image would never load
+    img.loading = "eager";
+    // if even this fails, the carrot stays
+    img.decode().then(() => gone || setCupReady("picture", true), () => undefined);
+    return () => {
+      gone = true;
+      setCupReady("picture", false);
+    };
+  }, [picture]);
 
   return (
     <section
@@ -223,9 +243,9 @@ function GiraffeScrub() {
           </Suspense>
         ) : null}
         {/* the giraffe's mouth, followed every frame (100 px wide = the mouth). The cup in it is the
-            drinks section's 3D one (src/three/drinks); without WebGL, its still */}
+            drinks section's 3D one (src/three/drinks); without it, its still */}
         <div className="giraffe-cup-slot" data-slot="cup" aria-hidden="true">
-          {noStage ? <DrinkStill model={featuredDrinks[0].featured.model} alt="" /> : null}
+          {picture ? <DrinkStill model={featuredDrinks[0].featured.model} alt="" /> : null}
         </div>
         <p className="giraffe-line">Traded the carrot. Obviously.</p>
       </div>

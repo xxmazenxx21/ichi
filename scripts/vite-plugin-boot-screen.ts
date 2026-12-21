@@ -3,6 +3,8 @@
 // Fills the markers in index.html, in dev and in the build:
 //   <!-- boot:modulepreload --> → <link rel="modulepreload"> for the intro's lazy
 //                                 GSAP plugin chunks (build only: hashed names)
+//   <!-- boot:stage-code -->    → the URLs of the 3D's chunks, for the page to fetch during the
+//                                 intro (src/lib/early-stage.ts; build only)
 //   <!-- boot:font-preload -->  → <link rel="preload" as="font"> for the text weight
 //                                 (src/lib/boot-fonts.ts)
 //   <!-- boot:critical-css -->  → <style> with src/critical.css, its fonts
@@ -26,6 +28,7 @@ import { framedSizes, framedSrcSet } from "../src/data/giraffe-poster.ts";
 
 const MARKERS = {
   modulepreload: "<!-- boot:modulepreload -->",
+  stage: "<!-- boot:stage-code -->",
   fonts: "<!-- boot:font-preload -->",
   css: "<!-- boot:critical-css -->",
   poster: "<!-- boot:first-frame -->",
@@ -67,6 +70,30 @@ function modulepreloadTags(ctx: IndexHtmlTransformContext, base: string): string
     return chunk.fileName;
   });
   return [...new Set(files)].map((f) => `<link rel="modulepreload" crossorigin fetchpriority="low" href="${base}${f}" />`).join("");
+}
+
+/** the 3D, in the order the page needs it (src/three): never in the first load, always known to it */
+const STAGE_MODULES = ["stage.tsx", "prepare.ts", "drinks/drinks-scene.tsx", "giraffe/giraffe-scene.tsx"];
+
+/** their chunks and what those import, without what the page has loaded already, as one <meta> */
+function stageCodeTag(ctx: IndexHtmlTransformContext, base: string): string {
+  if (!ctx.bundle) return "";
+  const chunks = Object.values(ctx.bundle).filter((out) => out.type === "chunk");
+  const files = new Set<string>();
+  const add = (file: string, to: Set<string>) => {
+    if (to.has(file)) return;
+    to.add(file);
+    for (const next of chunks.find((c) => c.fileName === file)?.imports ?? []) add(next, to);
+  };
+  const loaded = new Set<string>();
+  for (const chunk of chunks) if (chunk.isEntry && chunk.name === "index") add(chunk.fileName, loaded);
+  for (const id of STAGE_MODULES) {
+    const chunk = chunks.find((c) => c.moduleIds.some((m) => m.replace(/\\/g, "/").endsWith(`/src/three/${id}`)));
+    if (!chunk) throw new Error(`[boot-screen] no chunk found for ${id}`);
+    add(chunk.fileName, files);
+  }
+  const urls = [...files].filter((f) => !loaded.has(f)).map((f) => `${base}${f}`);
+  return `<meta name="stage-code" content="${urls.join(" ")}" />`;
 }
 
 /** the url() of the woff2 @font-face for a family and weight in a stylesheet, or null */
@@ -153,6 +180,7 @@ export function bootScreen(): Plugin {
         // function replacers: a "$" in the inserted text must stay literal
         return html
           .replace(MARKERS.modulepreload, () => modulepreloadTags(ctx, base))
+          .replace(MARKERS.stage, () => stageCodeTag(ctx, base))
           .replace(MARKERS.fonts, () => fontPreloadTag(ctx, tokensCssFile, base))
           .replace(MARKERS.css, () => `<style>${css}</style>`)
           .replace(MARKERS.poster, () => posterPreloadTags())

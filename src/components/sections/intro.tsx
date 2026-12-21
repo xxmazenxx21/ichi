@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { brandLines, site } from "@/data/site";
 import { FONT_FAMILY } from "@/lib/boot-fonts";
 import { bootProgress } from "@/lib/boot-progress";
+import { preloadStageCode, prepareStage } from "@/lib/early-stage";
 import { giraffeView, PAINTED_GROUND } from "@/lib/giraffe-plan";
 import { gsap, loadGsapPlugin, useGSAP } from "@/lib/gsap";
 import { useLenis } from "@/lib/lenis-context";
@@ -83,6 +84,24 @@ export function Intro({ onClose }: { onClose: () => void }) {
       cancelled = true;
     };
   }, [variant]);
+
+  // everything the intro itself needs is in: the 3D's code may download behind it
+  useEffect(() => {
+    if (!started) return;
+    let frame = 0;
+    let cancelled = false;
+    void bootProgress.whenReady().then(() => {
+      if (cancelled) return;
+      // two frames later the painting under the intro, the LCP, has painted too
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(preloadStageCode);
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [started]);
 
   useGSAP(
     (_context, contextSafe) => {
@@ -250,6 +269,8 @@ function playFull(root: HTMLElement): gsap.core.Timeline {
       .fromTo(rest, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: "none", stagger: 0.09 }, 0.85)
       // 4 · the line, then a short hold
       .fromTo(q(".intro-line"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: ease.idle }, 1.3)
+      // nothing moves here: the one moment to ask the GPU what it can do, which picks the models to fetch
+      .call(prepareStage)
       .to({}, { duration: 0.3 })
   );
 }

@@ -3,15 +3,18 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
-import { recipeOf } from "@/data/drink-models";
 import { featuredDrinks } from "@/data/menu";
 import { AIM, beats, cupAt, DISTANCE, drinksView, ease, handOff, LEVEL, shotAt, type CupPlace, type DrinksShot } from "@/lib/drinks-plan";
-import { cameraAt, carrotAt, giraffeView, mouthNow, MUZZLE, project, type GiraffeCamera } from "@/lib/giraffe-plan";
+import { cameraAt, CARROT, cupAway, giraffeView, mouthNow, MUZZLE, project, type GiraffeCamera } from "@/lib/giraffe-plan";
 import { stage } from "@/lib/stage";
+import { setCupReady, trade } from "@/lib/trade";
 
+import { isLite } from "../files";
 import { useLightCards } from "../light-cards";
+import type { Quality } from "../quality";
 import { loadDrink, type DrinkRig } from "./drink";
 import { muzzle } from "./materials";
+import { loadStill } from "./still";
 
 // 2 · the signature drinks: 一 二 三, written with a brush above three cups and turned into their drinks,
 // all at the same time. A drei <View> of its own (stage.tsx) over the section's sticky stage, which overlaps
@@ -25,6 +28,9 @@ const HELD = 2;
 /** in the giraffe's mouth: painting px per cm, and the cup's rim above the middle of the mouth (painting px) */
 const HELD_SCALE = 25.5;
 const HELD_RIM = 46;
+
+/** a cup that was not ready when its scene began plays what it missed, up to the scroll, in this many seconds */
+const CATCH_UP = 1.6;
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -62,7 +68,7 @@ function warm(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
   for (const [object, visible] of shown.reverse()) object.visible = visible;
 }
 
-export default function DrinksScene({ lite, phone, envResolution }: { lite: boolean; phone: boolean; envResolution: number }) {
+export default function DrinksScene({ quality }: { quality: Quality }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const cameraRef = useRef<THREE.PerspectiveCamera>(null);
@@ -73,13 +79,13 @@ export default function DrinksScene({ lite, phone, envResolution }: { lite: bool
   const at = useRef({ x: 0, y: 0 });
   const shotRef = useRef<DrinksShot>({ x: 0, y: 0, scale: 1, elevation: LEVEL });
   const placesRef = useRef<CupPlace[]>(featuredDrinks.map(() => ({ x: 0, y: 0, z: 0, front: 0, facing: 0 })));
-  useLightCards(envResolution, 0.85);
+  useLightCards(quality.envResolution, 0.85);
 
   useEffect(() => {
     paintingRef.current = document.querySelector<HTMLElement>(".giraffe-stage");
   }, []);
 
-  useFrame(({ scene: own, clock, gl: renderer }) => {
+  useFrame(({ scene: own, clock, gl: renderer }, delta) => {
     const camera = cameraRef.current;
     const { s, turn, size, onScreen } = drinksView;
     const rigs = rigsRef.current;
@@ -93,6 +99,8 @@ export default function DrinksScene({ lite, phone, envResolution }: { lite: bool
 
     const travel = ease(handOff.travel, s);
     muzzle.value.z = 0;
+    // the carrot leaves on one side, the cup comes from the other (trade.ts)
+    const away = cupAway(trade.s);
     if (travel < 1) {
       // the first cup is in the giraffe's mouth: the painting's own camera says where that is. The camera
       // looks at that cup alone, and at the middle of the three by the time it has landed in its place
@@ -101,13 +109,11 @@ export default function DrinksScene({ lite, phone, envResolution }: { lite: bool
       cameraAt(giraffeView.s, 1, w, h, fold, camera2d.current);
       const px = project(camera2d.current, w, h, mouthNow.x, mouthNow.y - HELD_RIM, mouthNow.depth, at.current);
       const held = HELD_SCALE * px;
-      // the carrot leaves on one side, the cup comes from the other, at the same pace
-      const slide = (1 + carrotAt(giraffeView.s).x / 1050) * (w / 2 / held + 6);
       shot.x = mix(at.current.x, shot.x, travel);
       shot.y = mix(at.current.y + (height - AIM) * held, shot.y, travel);
       shot.scale = held * (shot.scale / held) ** travel;
       shot.elevation = mix(HELD, shot.elevation, travel);
-      first.x = first.x * travel + slide;
+      first.x *= travel;
       first.y *= travel;
       first.z *= travel;
       // the muzzle covers the rim. The painting scrolls away natively: follow it, not the scrub
@@ -116,6 +122,8 @@ export default function DrinksScene({ lite, phone, envResolution }: { lite: bool
       const dpr = renderer.getPixelRatio();
       muzzle.value.set(at.current.x * dpr, (h - at.current.y - top) * dpr, 1 / (MUZZLE.rx * px * dpr), 1 / (MUZZLE.ry * px * dpr));
     }
+
+    places[0].x += away * ((w / 2) / shot.scale + 6);
 
     const elevation = shot.elevation * RAD;
     camera.position.set(0, AIM + Math.sin(elevation) * DISTANCE, Math.cos(elevation) * DISTANCE);
@@ -129,12 +137,16 @@ export default function DrinksScene({ lite, phone, envResolution }: { lite: bool
     rigs.forEach((rig, i) => {
       if (!rig) return;
       const { x, y, z, front, facing } = places[i];
+      const arrived = drinksView.arrived;
+      if (s <= beats.enter.from) arrived[i] = 1;
+      else if (arrived[i] < 1) arrived[i] = Math.min(1, arrived[i] + Math.min(delta, 0.05) / CATCH_UP);
+      const own = arrived[i] < 1 ? mix(beats.enter.from, s, ease({ from: 0, to: 1 }, arrived[i])) : s;
       // the others are not there yet while the first one travels
-      rig.root.visible = i === 0 || s > beats.enter.from;
+      rig.root.visible = i === 0 ? away < 1 : own > beats.enter.from;
       rig.root.position.set(x, y, z);
       rig.order(places.filter((other) => other.z < z).length);
       rig.dim(settled * (1 - front));
-      rig.pose(s, facing, clock.elapsedTime);
+      rig.pose(own, facing, clock.elapsedTime);
     });
   }, -0.5);
 
@@ -143,15 +155,18 @@ export default function DrinksScene({ lite, phone, envResolution }: { lite: bool
     let cancelled = false;
     const root = rootRef.current;
     const rigs: (DrinkRig | null)[] = [];
-    const rest = () => new Promise((resolve) => setTimeout(resolve, 60));
+    // unhurried while the giraffe has the stage; at once if the visitor is already where the cup is due
+    const rest = () => new Promise((resolve) => setTimeout(resolve, giraffeView.s > CARROT.from - 70 ? 0 : 60));
     const light = new THREE.DirectionalLight("#fff6ec", 1.1);
     light.position.set(-0.35, 0.3, 1);
     root?.add(light);
 
     const add = async (i: number) => {
       const item = featuredDrinks[i];
-      // three cups at once: a phone gets the light clear ones, whatever its tier
-      const rig = await loadDrink(item, lite || (phone && recipeOf(item.featured.model).cup === "clear"));
+      const rig = await loadDrink(item, isLite(item.featured.model, quality)).catch((error: unknown) => {
+        console.warn(`[drinks] ${item.name}: the model failed, showing its picture:`, error);
+        return loadStill(item);
+      });
       const camera = cameraRef.current;
       if (cancelled || !root || !camera) return rig.dispose();
       rig.root.visible = true;
@@ -174,7 +189,9 @@ export default function DrinksScene({ lite, phone, envResolution }: { lite: bool
         if (cancelled) return;
         warm(gl, scene, camera, rig.root, mesh);
       }
+      drinksView.arrived[i] = 0;
       rigsRef.current = [...rigs];
+      if (i === 0) setCupReady("model", true);
     };
 
     const run = async () => {
@@ -194,11 +211,13 @@ export default function DrinksScene({ lite, phone, envResolution }: { lite: bool
     });
     return () => {
       cancelled = true;
+      setCupReady("model", false);
+      drinksView.arrived.fill(0);
       rigsRef.current = [];
       light.removeFromParent();
       for (const rig of rigs) rig?.dispose();
     };
-  }, [gl, scene, lite, phone]);
+  }, [gl, scene, quality]);
 
   return (
     <>

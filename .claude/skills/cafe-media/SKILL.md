@@ -87,6 +87,8 @@ npx @gltf-transform/cli optimize model.glb public/models/model-mobile.glb --comp
 - Never use `pivot` as a key in glTF extras (Blender custom properties): three's GLTFLoader reads `extras.pivot` as a real pivot and the node's transform turns into NaN (the part disappears). Use `note` for descriptive text.
 - Keep a model split into named parts so they can move on their own.
 - **The cups and the drinks** are built by script: `scripts/cups/build.py` in Blender (`brand/blender/cups.blend`, one collection per GLB), then `bash scripts/cups/export.sh <raw folder>` → `public/models/`. It runs `webp` + `meshopt`, not `optimize`, which joins and renames the parts the page needs. Each drink has a `-lite` file for the low tier. Judge colours in three.js, never in Cycles.
+  - What the drinks look like is painted by `uv run scripts/cups/textures.py` (~1 min; run it first): one picture per drink, the surface above and the unrolled side below, sizes and places from `scripts/cups/geometry.py`. Never edit the pictures by hand. It writes sRGB itself, because Blender's OpenColorIO config does not load on this machine and Cycles then reads pictures washed out.
+  - The matcha's ice is not transmissive: `build(bake=True)` looks through glass ice once in Cycles (plain colours in, raw float light out, no picture read) and bakes it onto the cubes. Bake again after a change to `MATCHA_ICE` or `matcha_ice()`.
   - Compression leaves a scale and an offset on each part: animate a parent group, never the part.
   - After a model changes: run `scripts/drink-stills-capture.js` against the dev server, then `npm run drinks:stills`.
 - `brand/refs/drinks/` and `brand/drinks/` hold photos of another café's drinks: reference only, git-ignored, never on the site.

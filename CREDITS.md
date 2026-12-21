@@ -36,7 +36,7 @@ Free for commercial use and self-hosted. The license text ships in the repo besi
 | Lenis | `lenis` | https://github.com/darkroomengineering/lenis | darkroom.engineering | MIT | smooth wheel scroll |
 | Motion | `motion` | https://motion.dev | Matt Perry | MIT | component UI motion |
 | sharp (dev) | `sharp` | https://sharp.pixelplumbing.com | Lovell Fuller | Apache-2.0 | `scripts/drink-stills.mjs`; not shipped |
-| NumPy, SciPy, Pillow (build, Python) | `scripts/giraffe.py` | https://numpy.org · https://scipy.org · https://python-pillow.org | their authors | BSD-3-Clause · BSD-3-Clause · MIT-CMU | cuts the giraffe painting into layers; not shipped |
+| NumPy, SciPy, Pillow (build, Python) | `scripts/giraffe.py`, `scripts/cups/textures.py` | https://numpy.org · https://scipy.org · https://python-pillow.org | their authors | BSD-3-Clause · BSD-3-Clause · MIT-CMU | cuts the giraffe painting into layers; paints the drinks' textures and the drops (all computed, no photo); not shipped |
 | rembg, BiRefNet (the model), PyMatting, OpenCV (build, Python) | `scripts/menu-cutouts.py` | https://github.com/danielgatis/rembg · https://github.com/ZhengPeng7/BiRefNet · https://github.com/pymatting/pymatting · https://github.com/opencv/opencv-python | their authors | MIT · MIT · MIT · Apache-2.0 | cuts out the menu's cups, locally; not shipped |
 | fontTools + brotli (build, Python) | `scripts/fonts.py` | https://github.com/fonttools/fonttools | fontTools authors | MIT | font subsetting, not shipped |
 | Blender 5.2 (build) | `scripts/cups/build.py` | https://www.blender.org | Blender Foundation | GPL-3.0-or-later (the tool; what it makes is ours) | builds and exports the cups; not shipped |

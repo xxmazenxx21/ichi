@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
+import { recipeOf } from "@/data/drink-models";
 import { featuredDrinks } from "@/data/menu";
 import { AIM, beats, cupAt, DISTANCE, drinksView, ease, handOff, LEVEL, shotAt, type CupPlace, type DrinksShot } from "@/lib/drinks-plan";
 import { cameraAt, CARROT, cupAway, giraffeView, mouthNow, MUZZLE, project, type GiraffeCamera } from "@/lib/giraffe-plan";
@@ -12,6 +13,7 @@ import { setCupReady, trade } from "@/lib/trade";
 import { isLite } from "../files";
 import { useLightCards } from "../light-cards";
 import type { Quality } from "../quality";
+import { loadDrops } from "./dew";
 import { loadDrink, type DrinkRig } from "./drink";
 import { muzzle } from "./materials";
 import { loadStill } from "./still";
@@ -146,7 +148,7 @@ export default function DrinksScene({ quality }: { quality: Quality }) {
       rig.root.position.set(x, y, z);
       rig.order(places.filter((other) => other.z < z).length);
       rig.dim(settled * (1 - front));
-      rig.pose(own, facing, clock.elapsedTime);
+      rig.pose(own, facing, clock.elapsedTime, delta);
     });
   }, -0.5);
 
@@ -161,9 +163,20 @@ export default function DrinksScene({ quality }: { quality: Quality }) {
     light.position.set(-0.35, 0.3, 1);
     root?.add(light);
 
+    const phoneOrLow = quality.phone || quality.level <= 1;
+    // without the picture the cups are simply dry
+    let drops: Promise<THREE.Texture | null> | null = null;
+    const loadDew = () => (drops ??= loadDrops(phoneOrLow).catch(() => null));
+
     const add = async (i: number) => {
       const item = featuredDrinks[i];
-      const rig = await loadDrink(item, isLite(item.featured.model, quality)).catch((error: unknown) => {
+      const { model } = item.featured;
+      const rig = await loadDrink(item, {
+        lite: isLite(model, quality),
+        drops: recipeOf(model).cup === "clear" ? await loadDew() : null,
+        runs: phoneOrLow ? 1 : 2,
+        steam: quality.level >= 2,
+      }).catch((error: unknown) => {
         console.warn(`[drinks] ${item.name}: the model failed, showing its picture:`, error);
         return loadStill(item);
       });
@@ -216,6 +229,10 @@ export default function DrinksScene({ quality }: { quality: Quality }) {
       rigsRef.current = [];
       light.removeFromParent();
       for (const rig of rigs) rig?.dispose();
+      void drops?.then((texture) => {
+        (texture?.image as ImageBitmap | undefined)?.close();
+        texture?.dispose();
+      });
     };
   }, [gl, scene, quality]);
 

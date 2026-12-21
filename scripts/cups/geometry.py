@@ -1,4 +1,5 @@
-"""The two ichi cups' real-world sizes, shared by print.py (the artwork) and build.py (Blender).
+"""The two ichi cups' real-world sizes and what is in them, shared by print.py (the artwork), textures.py
+(the drinks' pictures) and build.py (Blender).
 
 Centimetres. z = 0 is the table, the logo faces -Y (angle 0), angles grow towards the viewer's right.
 
@@ -77,3 +78,46 @@ def hot_uv(angle, t):
     """Where a point of the sleeve sits on the artboard, 0..1, v up."""
     x, y = HOT.flat(angle, t)
     return (x + ART_X) / ART_W, 1 - (ART_Y - y) / ART_H
+
+
+# --- the drinks -----------------------------------------------------------------------
+BREW = (0.44, 11.4)  # iced: the drink's floor and its surface, just under the lid
+ROSE_FOAM = 8.6  # the pink foam is the top quarter
+MATCHA_SPLIT = 5.6  # where the matcha object ends and the milk object begins; their picture is one
+SIP = HOT_H - 1.0  # the hot chocolate stands 1 cm under the rim
+
+
+BREW_R = 4.235  # the iced drinks' surface reaches the wall
+
+
+def brew_radius(z):
+    """The plain wall's radius, near enough at every height."""
+    return WALL_R0 + (WALL_R1 - WALL_R0) * (z - WALL_Z0) / (WALL_Z1 - WALL_Z0)
+
+
+def sip_radius(z):
+    top = HOT_H - HOT_LIP / 2
+    return 2.86 + (4.1 - 2.86) * (z - 0.9) / (top - 0.9)
+
+
+# where something under the rose foam pushes it up: angle, cm out, radius, height
+ROSE_BUMPS = ((35, 2.2, 1.05, 0.2), (150, 2.0, 1.15, 0.24), (255, 2.35, 1.0, 0.17), (318, 1.5, 0.8, 0.1))
+# the marshmallows: (angle, cm out), radius, height, tilt and roll in degrees, how far the middle floats above the surface
+MALLOWS = [((15, 0.25), 0.92, 1.2, (12, 8, 40), 0.2), ((62, 2.45), 0.95, 1.25, (-16, 14, 75), 0.17),
+           ((130, 2.5), 0.9, 1.15, (78, 10, 20), 0.25), ((196, 2.4), 0.96, 1.2, (10, -18, 130), 0.16),
+           ((262, 2.5), 0.92, 1.25, (-74, 16, 215), 0.26), ((328, 2.42), 0.94, 1.15, (18, 12, 300), 0.14)]
+
+# the iced drinks' picture: 2 wide, 3 high. The surface, seen from above, is a disc in the top 2 x 2; under it the
+# side, unrolled, from the back seam around to it, the logo in the middle. PAD keeps the two apart in the mipmaps
+PAD = 0.012
+
+
+def side_uv(turn, z):
+    """turn: 0..1 around the cup from the back seam; z in cm. v up."""
+    return turn, (PAD + (1 - 2 * PAD) * (z - BREW[0]) / (BREW[1] - BREW[0])) / 3
+
+
+def disc_uv(x, y, r, tall=3):
+    """A point of the surface, over its radius. tall: 3 in the iced picture, 2 for a disc on its own."""
+    k = 0.5 * (1 - 2 * PAD) / r
+    return 0.5 + x * k, 1 - (0.5 - y * k) * 2 / tall

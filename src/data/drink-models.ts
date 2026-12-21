@@ -31,7 +31,7 @@ export const drinkModels = {
     height: 12.7,
     layers: [
       { parts: ["latte"], at: 3, color: "#cfa384" },
-      { parts: ["foam", "ice"], at: 9.6, color: "#f0bcc3" },
+      { parts: ["foam"], at: 9.6, color: "#f0bcc3" },
     ],
   },
   "iced-matcha": {

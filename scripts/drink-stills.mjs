@@ -19,6 +19,7 @@ for (const file of (await readdir(SRC)).filter((f) => f.endsWith(".png")).sort()
   const source = sharp(path.join(SRC, file));
   const { width: full, height: tall } = await source.metadata();
   const sizes = [];
+  if (full < Math.max(...WIDTHS)) throw new Error(`${file} is ${full} px wide: capture it in a larger window`);
   for (const width of WIDTHS.filter((w) => w <= full)) {
     const base = path.join(OUT, `${name}-${width}`);
     const image = source.clone().resize({ width, kernel: "lanczos3" });

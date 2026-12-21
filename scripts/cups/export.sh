@@ -11,14 +11,19 @@ trap 'rm -r "$tmp"' EXIT
 mkdir -p "$out/textures"
 
 compress() {
-  local name=$1 in=$raw/$1.glb
-  if [[ $name == cup-hot-chocolate-lite ]]; then # the one lite cup with a texture
-    npx --no-install gltf-transform resize "$in" "$tmp/small.glb" --width 1024 --height 1024
-    in=$tmp/small.glb
-  fi
-  npx --no-install gltf-transform webp "$in" "$tmp/$name.glb" --quality 92
-  # finer than the defaults: the print must stay sharp, glossy plastic shows stepped normals, and
-  # dark drinks show stepped colours
+  local name=$1 in=$raw/$1.glb colour=92 bumps=92
+  case $name in # the drinks' pictures; a normal map stands more
+    cup-hot-chocolate* | cup-iced-rose* | cup-iced-matcha*) colour=70 bumps=42 ;;
+  esac
+  case $name in # the lite drinks wear the same pictures, smaller
+    cup-hot-chocolate-lite | cup-iced-rose-lite | cup-iced-matcha-lite)
+      npx --no-install gltf-transform resize "$in" "$tmp/$name-small.glb" --width 1152 --height 1152
+      npx --no-install gltf-transform resize "$tmp/$name-small.glb" "$tmp/$name-small.glb" --pattern "{matcha-ice,hot-chocolate*}" --width 640 --height 640
+      in=$tmp/$name-small.glb ;;
+  esac
+  npx --no-install gltf-transform webp "$in" "$tmp/$name.glb" --slots "baseColorTexture" --quality "$colour"
+  npx --no-install gltf-transform webp "$tmp/$name.glb" "$tmp/$name.glb" --slots "normalTexture" --quality "$bumps"
+  # finer than the defaults: the print must stay sharp, and glossy plastic shows stepped normals
   npx --no-install gltf-transform meshopt "$tmp/$name.glb" "$out/$name.glb" \
     --quantize-texcoord 16 --quantize-normal 12 --quantize-color 16
 }

@@ -8,7 +8,9 @@ import { take } from "@/lib/preload";
 
 import { mapsOf, mapUrl, modelUrl } from "../files";
 import { ModelLoader } from "../model-loader";
+import { createDew } from "./dew";
 import { patch, plastic, shadowMaterial, type DimUniforms, type GrowUniforms, type WaveUniforms } from "./materials";
+import { createSteam } from "./steam";
 import { buildStroke, slabTarget, waveTarget, type StrokeUniforms } from "./strokes";
 
 // One signature drink: its cup, its layers and the kanji strokes that become them. `pose` sets all of it
@@ -29,7 +31,7 @@ export type DrinkRig = {
   height: number;
   textures: THREE.Texture[];
   /** @param facing radians about its own axis, from the ring */
-  pose: (s: number, facing: number, clock: number) => void;
+  pose: (s: number, facing: number, clock: number, delta: number) => void;
   /** 0 → 1: how much less light it stands in */
   dim: (amount: number) => void;
   /** 0 = the furthest cup: what is see-through in it is drawn first */
@@ -72,7 +74,16 @@ async function loadMap(name: string, color: boolean, lite: boolean): Promise<THR
   return texture;
 }
 
-export async function loadDrink(item: FeaturedItem, lite: boolean): Promise<DrinkRig> {
+export type DrinkOptions = {
+  lite: boolean;
+  /** the drops' picture, shared by the clear cups */
+  drops: THREE.Texture | null;
+  /** how many drops may slide at once */
+  runs: number;
+  steam: boolean;
+};
+
+export async function loadDrink(item: FeaturedItem, { lite, drops, runs, steam: steams }: DrinkOptions): Promise<DrinkRig> {
   const { kanji, model } = item.featured;
   const recipe = recipeOf(model);
   const paper = recipe.cup === "paper";
@@ -110,22 +121,29 @@ export async function loadDrink(item: FeaturedItem, lite: boolean): Promise<Drin
   let wave: WaveUniforms | null = null;
   let lid: Part | undefined;
   let print: Part["mesh"] | undefined;
-  const clear = paper ? null : { cup: plastic(lite, dim), lid: plastic(lite, dim) };
+  const dew = drops ? createDew(drops, kanji % 2 === 1, runs) : null;
+  const clear = paper ? null : { cup: plastic(lite, dim, dew?.uniforms ?? null), lid: plastic(lite, dim, null) };
+  const steam = paper && steams ? createSteam() : null;
+  if (steam) {
+    root.add(steam.mesh);
+    disposables.push(steam);
+  }
   if (paper && base && mask) {
     wave = { uBase: { value: base }, uMask: { value: mask }, uSweep: { value: 0 }, uMustard: { value: new THREE.Color(MUSTARD) } };
     const body = parts.get("cup_body");
     if (body) {
-      // the file's own wrap already has its wave; ours arrives with the stroke
-      body.mesh.material.map?.dispose();
       const { roughness } = body.mesh.material;
       body.mesh.material = patch(new THREE.MeshStandardMaterial({ roughness, map: base }), { dim, clip: true, wave });
     }
-    for (const [name, { mesh }] of parts) if (name !== "cup_body") mesh.material = patch(mesh.material.clone(), { dim, clip: true });
+    for (const [name, { mesh }] of parts) {
+      if (name === "cup_body") continue;
+      mesh.material = patch(mesh.material.clone(), { dim, clip: true, gloss: name === "chocolate" ? 1.3 : undefined });
+    }
   } else if (clear) {
     lid = parts.get("lid");
     const body = parts.get("cup_body");
-    if (body) body.mesh.material = clear.cup;
-    if (lid) lid.mesh.material = clear.lid;
+    if (body) (body.mesh as THREE.Mesh).material = clear.cup;
+    if (lid) (lid.mesh as THREE.Mesh).material = clear.lid;
     if (body) body.mesh.renderOrder = 2;
     if (lid) lid.mesh.renderOrder = 3;
     print = parts.get("print")?.mesh;
@@ -153,7 +171,7 @@ export async function loadDrink(item: FeaturedItem, lite: boolean): Promise<Drin
         console.warn(`[drinks] ${recipe.file} has no "${name}"`);
         continue;
       }
-      part.mesh.material = patch(part.mesh.material.clone(), { dim, grow });
+      part.mesh.material = patch(part.mesh.material.clone(), { dim, grow, ...(name === "ice" ? { gloss: 0.95 } : { liquid: true }) });
       groups.push(part.group);
     }
     return { grow, groups, driver: n - 1 - rankOfLayer(k), settles: "settles" in layer && Boolean(layer.settles) };
@@ -189,7 +207,7 @@ export async function loadDrink(item: FeaturedItem, lite: boolean): Promise<Drin
   root.add(shadow);
   disposables.push(shadow.geometry, shade);
 
-  const pose = (s: number, facing: number, clock: number) => {
+  const pose = (s: number, facing: number, clock: number, delta: number) => {
     // the paper cup came with the giraffe; the clear ones appear in their places, rising a little
     const here = paper ? 1 : ease(beats.enter, s);
     cup.visible = here > 0;
@@ -229,14 +247,25 @@ export async function loadDrink(item: FeaturedItem, lite: boolean): Promise<Drin
       });
     }
 
+    if (steam) {
+      steam.uniforms.uTime.value = clock;
+      steam.uniforms.uAmount.value = ease(beats.settle, s) * (1 - dim.uDim.value);
+      steam.mesh.visible = steam.uniforms.uAmount.value > 0.01;
+    }
+
     if (clear) {
-      clear.cup.opacity = here;
+      clear.cup.uniforms.uOpacity.value = here;
+      if (dew) {
+        // the drink is in and cold: the cup sweats. Drops only slide once it stands still
+        dew.uniforms.uDew.value = ease({ from: beats.rise.from, to: beats.settle.from }, s);
+        dew.step(delta, s >= beats.settle.to);
+      }
       if (print) print.material.opacity = here;
       if (lid) {
         // it lifts off as the camera comes up, so one sees what is inside
         const open = ease({ from: 0, to: 0.7 }, linear(beats.settle, s));
         lid.group.position.y = 5 * open;
-        clear.lid.opacity = here * (1 - open);
+        clear.lid.uniforms.uOpacity.value = here * (1 - open);
         lid.group.visible = open < 0.995;
       }
     }

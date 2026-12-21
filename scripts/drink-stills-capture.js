@@ -9,7 +9,8 @@ async (page) => {
 
   const BASE = "http://localhost:5173";
   const OUT = "source-assets/drinks";
-  await page.setViewportSize({ width: 1600, height: 1100 });
+  // big enough for a cup over 800 px wide, the largest still (the giraffe's and the ring's fallback)
+  await page.setViewportSize({ width: 2090, height: 1440 });
   await page.goto(`${BASE}/?quality=high&snap=off&monitor=off`);
   await page.waitForSelector("#signature");
   await page.waitForTimeout(400);
@@ -29,7 +30,7 @@ async (page) => {
     const section = document.querySelector("#signature");
     const svh = section.querySelector(".drinks-fold").clientHeight / 100;
     window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY + s * svh, behavior: "instant" });
-    while (Math.abs(drinksView.s - s) > 0.05) await new Promise(requestAnimationFrame);
+    while (Math.abs(drinksView.s - s) > 0.1) await new Promise(requestAnimationFrame);
     const shot = shotAt(s, drinksView.size, {});
     return featuredDrinks.map((d, i) => {
       const at = { x: 0, y: 0 };

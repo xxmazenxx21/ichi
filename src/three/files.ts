@@ -31,7 +31,7 @@ export const modelUrl = (model: DrinkModel, lite: boolean) => `${MODELS}/${recip
 export const mapUrl = (name: string) => `${MODELS}/textures/${name}.webp`;
 /** pictures beside a model's own */
 export const mapsOf = (model: DrinkModel): readonly string[] =>
-  recipeOf(model).cup === "paper" ? ["cup-hot-wrap-base", "cup-hot-wave-mask"] : [];
+  recipeOf(model).cup === "paper" ? ["cup-hot-wrap-base", "cup-hot-wave-mask"] : ["cup-dew"];
 /** the cup as a picture, if its model does not load (scripts/drink-stills.mjs) */
 export const stillUrl = (model: DrinkModel) => `/assets/drinks/${model}-800.webp`;
 
